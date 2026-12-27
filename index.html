@@ -252,21 +252,8 @@ function clearLocal(){if(!confirm("Clear saved titles, likes, watch history and 
 dramaCatalog=load("zf_catalog",[]).map(normalizeDrama).filter(Boolean);
 // Curated official-source import: live playback was confirmed on the rights-holder's licensed YouTube channel.
 // Embedding was not conclusively verified, so use the official-source fallback instead of claiming in-app embed support.
-// Only add titles after the actual embedded player has been tested successfully.
-// The previous Excalibur Kid upload failed embedded playback, so it is removed.
-const rejectedPlaybackIds=["7syvIy5PjVY"];
-dramaCatalog=dramaCatalog.filter(d=>!rejectedPlaybackIds.includes(String(d.id))&&d.playbackTestStatus==="passed");
+// No titles are preloaded. Add a title only after an actual successful playback test.
+dramaCatalog=[];
 localStorage.setItem("zf_catalog",JSON.stringify(dramaCatalog));
-if(!dramaCatalog.length){
- const discovered=[
-  {id:"K4o9T1NrqYI",title:"Taming The Four Spirits Full Movie",officialUrl:"https://www.youtube.com/watch?v=K4o9T1NrqYI",posterUrl:"https://i.ytimg.com/vi/K4o9T1NrqYI/hqdefault.jpg",genre:"Fantasy",description:"YouTube page title and description identify this as a fantasy short-drama full movie. Runtime and embedding permission have not been verified.",duration:"Runtime not verified",views:"Views not verified",uploadedAt:"Upload date not verified",playbackUrl:"https://www.youtube.com/embed/K4o9T1NrqYI",embedAllowed:true,tag:"Trending"},
-  {id:"7f1OZIW1FB4",title:"They Mocked Kael—Then Nyx Chose Him",officialUrl:"https://www.youtube.com/watch?v=7f1OZIW1FB4",posterUrl:"https://i.ytimg.com/vi/7f1OZIW1FB4/hqdefault.jpg",genre:"Fantasy",description:"YouTube page verified; its description identifies the fantasy drama Black Dragon Mark. Runtime and embedding permission have not been verified.",duration:"Runtime not verified",views:"Views not verified",uploadedAt:"Upload date not verified",playbackUrl:"https://www.youtube.com/embed/7f1OZIW1FB4",embedAllowed:true},
-  {id:"CKZnOD0l1Dg",title:"She Married a Poor Truck Driver—Never Knowing He Was a Secret Billionaire CEO!",officialUrl:"https://www.youtube.com/watch?v=CKZnOD0l1Dg",posterUrl:"https://i.ytimg.com/vi/CKZnOD0l1Dg/hqdefault.jpg",genre:"Romance",description:"YouTube page title and description verified. Runtime and embedding permission have not been verified.",duration:"Runtime not verified",views:"Views not verified",uploadedAt:"Upload date not verified",playbackUrl:"https://www.youtube.com/embed/CKZnOD0l1Dg",embedAllowed:true},
-  {id:"TIA3cQsR94Y",title:"They Kicked Out the Daughter Who Made Them Rich. She Went Home to the Palace",officialUrl:"https://www.youtube.com/watch?v=TIA3cQsR94Y",posterUrl:"https://i.ytimg.com/vi/TIA3cQsR94Y/hqdefault.jpg",genre:"Fantasy",description:"YouTube page title and description verified. Runtime and embedding permission have not been verified.",duration:"Runtime not verified",views:"Views not verified",uploadedAt:"Upload date not verified",playbackUrl:"https://www.youtube.com/embed/TIA3cQsR94Y",embedAllowed:true},
-  {id:"kLj4JYWO-L4",title:"Bartolome's Adventure — Tagalog AI Drama Full Movie",officialUrl:"https://www.youtube.com/watch?v=kLj4JYWO-L4",posterUrl:"https://i.ytimg.com/vi/kLj4JYWO-L4/hqdefault.jpg",genre:"Pinoy AI · Fantasy",description:"YouTube page title and description identify this as a Tagalog AI short film/full-movie drama. Runtime and embedding permission have not been verified.",duration:"Runtime not verified",views:"Views not verified",uploadedAt:"Upload date not verified",playbackUrl:"https://www.youtube.com/embed/kLj4JYWO-L4",embedAllowed:true}
- ];
- dramaCatalog=discovered.map(normalizeDrama).filter(d=>d&&d.playbackTestStatus==="passed");
- localStorage.setItem("zf_catalog",JSON.stringify(dramaCatalog));
-}
 renderFilters();renderCatalog();renderHome();renderForYou();renderUploads();loadDramaCatalog().then(()=>{renderCatalog();renderHome();renderForYou();});
 </script></body></html>
