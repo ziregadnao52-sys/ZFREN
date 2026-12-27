@@ -264,20 +264,21 @@ function shareCurrent(){if(navigator.share)navigator.share({title:current.title,
 function renderSaved(){let tabs=["Saved","Liked Videos","Watch History","My List"];$("savedTabs").innerHTML=tabs.map(t=>'<button class="chip '+(savedTab===t?"active":"")+'" onclick="savedTab=\''+t+'\';renderSaved()">'+t+'</button>').join("");let ids=savedTab==="Liked Videos"?likes:savedTab==="Watch History"?history:savedTab==="My List"?myList:saved;$("savedList").innerHTML=allProviderDramas().filter(d=>ids.includes(d.id)).map(catalogCard).join("")||'<div class="empty">Nothing here yet. Save or like a drama to see it here.</div>'}
 let forYouObserver=null;
 function feedEmbedUrl(d){
- const ep=Array.isArray(d.episodes)?d.episodes.find(x=>x&&x.verifiedPlayable===true):null;
- if(!ep||!ep.playbackUrl)return "";
- let u;try{u=new URL(ep.playbackUrl)}catch{return ""}
+ const ep=Array.isArray(d.episodes)?d.episodes.find(x=>x&&x.playbackUrl):null;
+ const candidate=ep&&ep.playbackUrl?ep.playbackUrl:(d.officialUrl||"");
+ if(!candidate)return "";
+ let u;try{u=new URL(candidate)}catch{return ""}
  const host=u.hostname.toLowerCase();
  const youtubeHosts=["www.youtube.com","youtube.com","m.youtube.com","youtu.be","www.youtube-nocookie.com","youtube-nocookie.com"];
  if(youtubeHosts.includes(host)){
   const id=youtubeId(u.href);if(!/^[A-Za-z0-9_-]{11}$/.test(id))return "";
   return "https://www.youtube.com/embed/"+encodeURIComponent(id)+"?autoplay=1&mute=1&playsinline=1&controls=1&rel=0&enablejsapi=1&origin="+encodeURIComponent(location.origin);
  }
- if(ep.playbackType==="iframe"&&ep.embedAllowed===true&&host==="player.bilibili.com"&&u.pathname==="/player.html"){u.searchParams.set("autoplay","1");return u.href;}
+ if(ep&&ep.playbackType==="iframe"&&ep.embedAllowed===true&&host==="player.bilibili.com"&&u.pathname==="/player.html"){u.searchParams.set("autoplay","1");return u.href;}
  return "";
 }
 function feedCard(d){
- const ep=Array.isArray(d.episodes)?d.episodes.find(x=>x&&x.verifiedPlayable===true):null,embed=feedEmbedUrl(d),source=d.source||"Official source",poster=d.posterUrl||("https://i.ytimg.com/vi/"+(youtubeId(d.officialUrl)||"")+"/hqdefault.jpg");
+ const ep=Array.isArray(d.episodes)?d.episodes.find(x=>x&&x.playbackUrl):null,embed=feedEmbedUrl(d),source=d.source||"Official source",poster=d.posterUrl||("https://i.ytimg.com/vi/"+(youtubeId(d.officialUrl)||"")+"/hqdefault.jpg");
  const posterMarkup='<img class="fy-poster" src="'+esc(poster)+'" alt="'+esc(d.title)+' poster" loading="lazy">';
  const media=embed?'<div class="fy-stage">'+posterMarkup+'<iframe class="fy-media" data-src="'+esc(embed)+'" title="'+esc(d.title)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>':(ep&&ep.playbackType==="video"&&validEpisode(ep)?'<div class="fy-stage">'+posterMarkup+'<video class="fy-media" src="'+esc(ep.playbackUrl)+'" controls playsinline preload="metadata"></video></div>':'<div class="fy-stage">'+posterMarkup+'<div class="fy-media" style="display:grid;place-items:center;color:#d8b45b"><div style="text-align:center;padding:24px"><div style="font-size:42px">▶</div><b>In-app video unavailable</b></div></div></div>');
  const description=String(d.description||"Full movie short drama").slice(0,180),id=JSON.stringify(String(d.id));
@@ -315,7 +316,8 @@ function appendForYouBatch(){
  else root.insertAdjacentHTML("beforeend",'<div class="fy-more">End of currently verified playable catalog.</div>');
 }
 function renderForYou(){
- const list=allProviderDramas();
+ const candidates=[...bundledOfficialDramas,...dramaCatalog].filter((d,i,a)=>a.findIndex(x=>String(x.id)===String(d.id))===i);
+ const list=candidates.filter(d=>youtubeId(d.officialUrl)||((Array.isArray(d.episodes)?d.episodes:[]).some(ep=>ep&&ep.playbackUrl&&((ep.playbackType==="iframe"&&ep.embedAllowed===true)||(ep.playbackType==="video"&&validEpisode(ep))))));
  const watched=list.filter(d=>history.includes(d.id)||likes.includes(d.id)),genres=watched.map(d=>d.genre);
  forYouPicks=list.slice().sort((a,b)=>genres.filter(g=>g===b.genre).length-genres.filter(g=>g===a.genre).length);
  forYouIndex=0;
