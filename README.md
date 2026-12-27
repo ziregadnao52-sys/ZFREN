@@ -1,23 +1,25 @@
 # Z FRIEND
 
-Independent, mobile-first short-drama discovery prototype with a cinematic dark-and-gold interface.
+Mobile-first short-drama discovery prototype with a dark-and-gold interface.
 
 ## Run locally
-Open index.html in a modern browser. No build step or package installation is required.
+Open `index.html` in a modern browser. No build command or package installation is required.
 
-## Included
-- Home, Discover, Sources, Player detail, Saved, Watch History, and Settings views
-- Search and category filters
-- Provider directory with ReelFren and Narto network labels
-- Local-device guest storage for saved items, watch history, and comments
+## Current features
+- Home, Discover, For You, Saved, drama detail, player, Add a Short Drama, and Settings views
+- Search and genre filters
+- Official-source links and conditional embedded playback
+- Local-device saved items, likes, watch history, comments, and manually added catalog links
+- Local video-file preview in the current browser session
 - Responsive layout and fixed bottom navigation
-- External links to provider websites
 
-## Important limitations
-Provider names are directory listings, not proof of an official Z FRIEND integration. No provider API credentials, playback permissions, licensed streams, or working episode embeds are configured. Drama titles are demonstration metadata, not real playable episodes. Provider status is Not verified.
+## Playback and storage limitations
+- A successful deployment confirms that the site files were deployed; it does not verify that every third-party video can play.
+- Embedded playback depends on the original platform, video availability, and the uploader's embedding permissions.
+- Manually added YouTube catalog links are stored in this browser's local storage and are not shared across devices.
+- Uploaded video files are local previews only. They are not uploaded to cloud storage and do not persist as hosted videos after the browser session.
+- No provider API, authorized live catalog feed, authentication service, or cloud video storage is configured.
+- Catalog entries must not be described as verified in-app playback unless playback has actually been tested.
 
 ## Deployment
-Static site: deploy the repository root with Cloudflare Pages, no build command, output directory /. HTTPS is provided by Cloudflare after domain configuration. There is no backend in this prototype, so Render is not required.
-
-## Production work needed
-Provider-approved APIs and embeds, licensed metadata and artwork, playback handling, authentication/cloud sync, and moderation/privacy controls.
+This is a static site. Deploy the repository root using the Cloudflare project connected to this repository. No build command is needed; the output/root directory is `/`.
