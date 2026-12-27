@@ -192,21 +192,19 @@ function shareCurrent(){if(navigator.share)navigator.share({title:current.title,
 function renderSaved(){let tabs=["Saved","Liked Videos","Watch History","My List"];$("savedTabs").innerHTML=tabs.map(t=>'<button class="chip '+(savedTab===t?"active":"")+'" onclick="savedTab=\''+t+'\';renderSaved()">'+t+'</button>').join("");let ids=savedTab==="Liked Videos"?likes:savedTab==="Watch History"?history:savedTab==="My List"?myList:saved;$("savedList").innerHTML=allProviderDramas().filter(d=>ids.includes(d.id)).map(catalogCard).join("")||'<div class="empty">Nothing here yet. Save or like a drama to see it here.</div>'}
 let forYouObserver=null;
 function feedEmbedUrl(d){
-  const ep=Array.isArray(d.episodes)?d.episodes.find(x=>x&&x.verifiedPlayable===true):null;
-  if(!ep||ep.playbackType!=="iframe"||ep.embedAllowed!==true||!ep.playbackUrl)return "";
-  let u;try{u=new URL(ep.playbackUrl)}catch{return ""}
-  const host=u.hostname.toLowerCase();
-  if(["www.youtube.com","youtube.com","m.youtube.com","youtu.be","www.youtube-nocookie.com","youtube-nocookie.com"].includes(host)){
-   const id=youtubeId(u.href);if(!/^[A-Za-z0-9_-]{11}$/.test(id))return "";
-   return "https://www.youtube.com/embed/"+encodeURIComponent(id)+"?autoplay=1&mute=1&playsinline=1&controls=1&rel=0&enablejsapi=1&origin="+encodeURIComponent(location.origin);
-  }
-  if(host==="player.bilibili.com"&&u.pathname==="/player.html")return u.href;
-  return "";
+ const ep=Array.isArray(d.episodes)?d.episodes.find(x=>x&&x.verifiedPlayable===true):null;
+ if(!ep||ep.playbackType!=="iframe"||ep.embedAllowed!==true||!ep.playbackUrl)return "";
+ let u;try{u=new URL(ep.playbackUrl)}catch{return ""}
+ const host=u.hostname.toLowerCase();
+ if(["www.youtube.com","youtube.com","m.youtube.com","youtu.be","www.youtube-nocookie.com","youtube-nocookie.com"].includes(host)){
+  const id=youtubeId(u.href);if(!/^[A-Za-z0-9_-]{11}$/.test(id))return "";
+  return "https://www.youtube.com/embed/"+encodeURIComponent(id)+"?autoplay=1&mute=1&playsinline=1&controls=1&rel=0&enablejsapi=1&origin="+encodeURIComponent(location.origin);
  }
- return ep.playbackUrl;
+ if(host==="player.bilibili.com"&&u.pathname==="/player.html"){u.searchParams.set("autoplay","1");return u.href;}
+ return "";
 }
 function feedCard(d){
- const embed=feedEmbedUrl(d),source=d.source||"Official source",poster=d.posterUrl||("https://i.ytimg.com/vi/"+(youtubeId(d.officialUrl)||"")+"/hqdefault.jpg");
+ const ep=Array.isArray(d.episodes)?d.episodes.find(x=>x&&x.verifiedPlayable===true):null,embed=feedEmbedUrl(d),source=d.source||"Official source",poster=d.posterUrl||("https://i.ytimg.com/vi/"+(youtubeId(d.officialUrl)||"")+"/hqdefault.jpg");
  const posterMarkup='<img class="fy-poster" src="'+esc(poster)+'" alt="'+esc(d.title)+' poster" loading="lazy">';
  const media=embed?'<div class="fy-stage">'+posterMarkup+'<iframe class="fy-media" data-src="'+esc(embed)+'" title="'+esc(d.title)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="fy-play" type="button" onclick="playFeedVideo('+JSON.stringify(String(d.id))+',this)">▶ <span>Tap to play</span></button></div>':(ep&&ep.playbackType==="video"&&validEpisode(ep)?'<div class="fy-stage">'+posterMarkup+'<video class="fy-media" src="'+esc(ep.playbackUrl)+'" controls playsinline preload="metadata"></video></div>':'<div class="fy-stage">'+posterMarkup+'<div class="fy-media" style="display:grid;place-items:center;color:#d8b45b"><div style="text-align:center;padding:24px"><div style="font-size:42px">▶</div><b>Watch on official source</b><p class="muted">This source opens on its official platform.</p><a class="btn fy-watch" href="'+esc(d.officialUrl)+'" target="_blank" rel="noopener noreferrer">Open official video source ↗</a></div></div></div>');
  const description=String(d.description||"Full movie short drama").slice(0,180),id=JSON.stringify(String(d.id));
