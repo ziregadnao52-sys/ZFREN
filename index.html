@@ -252,12 +252,11 @@ function clearLocal(){if(!confirm("Clear saved titles, likes, watch history and 
 dramaCatalog=load("zf_catalog",[]).map(normalizeDrama).filter(Boolean);
 // Curated official-source import: live playback was confirmed on the rights-holder's licensed YouTube channel.
 // Embedding was not conclusively verified, so use the official-source fallback instead of claiming in-app embed support.
-const curatedImports=[
- {id:"7syvIy5PjVY",title:"The Excalibur Kid (1999) — Full Fantasy Movie",officialUrl:"https://www.youtube.com/watch?v=7syvIy5PjVY",posterUrl:"https://i.ytimg.com/vi/7syvIy5PjVY/hqdefault.jpg",genre:"Fantasy · Adventure · Family",description:"A modern teenager is transported to medieval England, where he joins Merlin and young Arthur to protect the kingdom from a sorceress. Official Family Central upload; the channel states its films are distributed under license.",duration:"1:30:30",source:"Family Central",language:"English",tag:"Trending",playbackUrl:"https://www.youtube.com/watch?v=7syvIy5PjVY",playbackType:"iframe",embedAllowed:true,verifiedPlayable:true,rightsNote:"Official Family Central channel; channel description states its movies are licensed."},
- {id:"_BRSwLjdxXc",title:"Wish Upon a Star (1996) — Full Family Movie",officialUrl:"https://www.youtube.com/watch?v=_BRSwLjdxXc",posterUrl:"https://i.ytimg.com/vi/_BRSwLjdxXc/hqdefault.jpg",genre:"Live Action · Family · Comedy · Fantasy",description:"Live-action family movie starring Katherine Heigl, Danielle Harris, and Donnie Jeffcoat. Listed as a full movie on the verified Samuel Goldwyn Films YouTube channel. Playback and runtime still need in-app verification.",duration:"Runtime not verified",source:"Samuel Goldwyn Films",language:"English",tag:"New",playbackUrl:"https://www.youtube.com/watch?v=_BRSwLjdxXc",playbackType:"external",embedAllowed:false,verifiedPlayable:false,availabilityStatus:"Unavailable",rightsNote:"Official verified distributor channel listing."}
-];
-for(const item of curatedImports){const imported=normalizeDrama(item);if(imported){const existingIndex=dramaCatalog.findIndex(d=>d.id===imported.id);if(existingIndex>=0)dramaCatalog[existingIndex]=imported;else dramaCatalog.unshift(imported);}}
-if(curatedImports.length)localStorage.setItem("zf_catalog",JSON.stringify(dramaCatalog));
+// Only add titles after the actual embedded player has been tested successfully.
+// The previous Excalibur Kid upload failed embedded playback, so it is removed.
+const rejectedPlaybackIds=["7syvIy5PjVY"];
+dramaCatalog=dramaCatalog.filter(d=>!rejectedPlaybackIds.includes(String(d.id))&&d.playbackTestStatus==="passed");
+localStorage.setItem("zf_catalog",JSON.stringify(dramaCatalog));
 if(!dramaCatalog.length){
  const discovered=[
   {id:"K4o9T1NrqYI",title:"Taming The Four Spirits Full Movie",officialUrl:"https://www.youtube.com/watch?v=K4o9T1NrqYI",posterUrl:"https://i.ytimg.com/vi/K4o9T1NrqYI/hqdefault.jpg",genre:"Fantasy",description:"YouTube page title and description identify this as a fantasy short-drama full movie. Runtime and embedding permission have not been verified.",duration:"Runtime not verified",views:"Views not verified",uploadedAt:"Upload date not verified",playbackUrl:"https://www.youtube.com/embed/K4o9T1NrqYI",embedAllowed:true,tag:"Trending"},
@@ -266,7 +265,7 @@ if(!dramaCatalog.length){
   {id:"TIA3cQsR94Y",title:"They Kicked Out the Daughter Who Made Them Rich. She Went Home to the Palace",officialUrl:"https://www.youtube.com/watch?v=TIA3cQsR94Y",posterUrl:"https://i.ytimg.com/vi/TIA3cQsR94Y/hqdefault.jpg",genre:"Fantasy",description:"YouTube page title and description verified. Runtime and embedding permission have not been verified.",duration:"Runtime not verified",views:"Views not verified",uploadedAt:"Upload date not verified",playbackUrl:"https://www.youtube.com/embed/TIA3cQsR94Y",embedAllowed:true},
   {id:"kLj4JYWO-L4",title:"Bartolome's Adventure — Tagalog AI Drama Full Movie",officialUrl:"https://www.youtube.com/watch?v=kLj4JYWO-L4",posterUrl:"https://i.ytimg.com/vi/kLj4JYWO-L4/hqdefault.jpg",genre:"Pinoy AI · Fantasy",description:"YouTube page title and description identify this as a Tagalog AI short film/full-movie drama. Runtime and embedding permission have not been verified.",duration:"Runtime not verified",views:"Views not verified",uploadedAt:"Upload date not verified",playbackUrl:"https://www.youtube.com/embed/kLj4JYWO-L4",embedAllowed:true}
  ];
- dramaCatalog=discovered.map(normalizeDrama).filter(Boolean);
+ dramaCatalog=discovered.map(normalizeDrama).filter(d=>d&&d.playbackTestStatus==="passed");
  localStorage.setItem("zf_catalog",JSON.stringify(dramaCatalog));
 }
 renderFilters();renderCatalog();renderHome();renderForYou();renderUploads();loadDramaCatalog().then(()=>{renderCatalog();renderHome();renderForYou();});
