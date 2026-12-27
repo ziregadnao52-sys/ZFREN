@@ -168,6 +168,8 @@ function openDrama(id){
   }
  }else player='<div class="notice">Unavailable — this video has not passed playback verification.</div>';
  $("detailBody").innerHTML=player+'<div class="detail-poster">'+poster+'</div><h1>'+esc(current.title)+'</h1><p class="muted">'+esc(current.genre||"Short Drama")+' · '+esc(current.duration||"Duration unavailable")+' · '+esc(current.source||"Official source")+'</p><p>'+esc(current.description||"")+'</p><p class="meta">Source: '+esc(current.source||"Official source")+'. Video remains hosted by its original platform.</p>'+(official?'<p><a class="btn secondary" href="'+official+'" target="_blank" rel="noopener noreferrer">Open official video source ↗</a></p>':'')+'<h2>More short dramas</h2><div class="grid">'+allProviderDramas().filter(d=>String(d.id)!==String(current.id)).slice(0,4).map(catalogCard).join("")+'</div>';
+ const dc=comments[current.id]||[],dcid=JSON.stringify(String(current.id));
+ $("detailBody").insertAdjacentHTML("beforeend",'<section class="catalog-comments detail-comments"><h2>Comments · '+dc.length+'</h2><form onsubmit="catalogComment(event,'+dcid+')"><input aria-label="Add a comment" maxlength="500" placeholder="Add a comment…" required><button class="btn" type="submit">Comment</button></form><div class="catalog-comment-list">'+(dc.slice(-10).reverse().map(t=>'<p class="comment"><b>Guest</b><span>'+esc(t)+'</span></p>').join("")||'<p class="muted">No comments yet.</p>')+'</div></section>');
  showPage("detail");
 }
 
@@ -253,7 +255,8 @@ function playFeedVideo(id,button){
  frame.src=url;
  button.hidden=true;
 }
-function openCreator(name){alert("Creator / source: "+name+"\\nSubscribe from a Home or Discover drama card.");}
+function openCreator(name){const creator=String(name||"Creator"),item=allProviderDramas().find(d=>d.source===creator);if(item)openDrama(item.id);else alert("Creator profile: "+creator);}
+
 function feedLike(id,btn){likes=likes.includes(id)?likes.filter(x=>x!==id):[...likes,id];localStorage.zf_likes=JSON.stringify(likes);btn.textContent=likes.includes(id)?"♥":"♡";}
 function feedSave(id,btn){saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];localStorage.zf_saved=JSON.stringify(saved);btn.textContent=saved.includes(id)?"✓":"＋";}
 function feedShare(id){const d=findCatalogDrama(id);if(!d)return;const url=d.officialUrl||location.href;if(navigator.share)navigator.share({title:d.title,url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>alert("Official link copied."));}
