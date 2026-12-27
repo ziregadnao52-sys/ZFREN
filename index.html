@@ -151,7 +151,7 @@ function openEpisode(index){
  if(ep.playbackType==="external"||ep.embedAllowed===false){
   $("playerBox").innerHTML='<div><b>Watch on the official provider</b><p class="muted">Embedded playback is not permitted for this episode.</p><a class="btn" href="'+esc(ep.officialUrl||ep.playbackUrl)+'" target="_blank" rel="noopener noreferrer">Open official playback ↗</a></div>';
  }else if(ep.playbackType==="iframe"&&ep.embedAllowed===true){
-  $("playerBox").innerHTML='<iframe title="Authorized episode player" src="'+esc(ep.playbackUrl)+'" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0"></iframe>';
+  $("playerBox").innerHTML='<iframe title="Authorized episode player" src="'+esc(ep.playbackUrl)+'" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0"></iframe>';
  }else if(ep.playbackType==="video"){
   mountVideoPlayer(ep.playbackUrl,current.title+" Episode "+episode);
  }else{
