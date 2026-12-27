@@ -53,8 +53,35 @@ const dramas=[
 {id:"a8",title:"Golden Hour Cafe",source:"Narto Drama",kind:"Series",genre:"Romance",mood:"Feel-good",desc:"The regulars at a small cafe help one another through life's changes.",episodes:18,poster:"Stories served warm",tag:"New"}
 ];
 const providerCatalogs=Object.fromEntries(providers.map(p=>[p,[]]));
-function providerCatalog(p){return (providerCatalogs[p]||[]).filter(d=>d&&d.source===p);}
+// Only provider-issued, authorized HTTPS JSON feeds may populate these catalogs.
+const providerFeedEndpoints=Object.fromEntries(providers.map(p=>[p,""]));
+const providerCatalogMeta=Object.fromEntries(providers.map(p=>[p,{loaded:false,live:"Live Status Unknown",logoUrl:"",officialDestination:providerLinks[p]||"",playbackType:"Not detected",lastChecked:null,error:"No authorized provider feed configured."}]));
+function validHttpsUrl(value){try{return new URL(value).protocol==="https:";}catch{return false;}}
+function validEpisode(ep){
+ if(!ep||!ep.playbackUrl||!validHttpsUrl(ep.playbackUrl))return false;
+ if(ep.playbackType==="iframe")return ep.embedAllowed===true;
+ if(ep.playbackType==="external")return validHttpsUrl(ep.officialUrl||ep.playbackUrl);
+ if(ep.playbackType==="video")return /\\.(mp4|webm|ogg)(?:$|[?#])/i.test(ep.playbackUrl);
+ return false;
+}
+function providerCatalog(p){return (providerCatalogs[p]||[]).filter(d=>d&&d.source===p).map(d=>({...d,episodes:(Array.isArray(d.episodes)?d.episodes:[]).map(ep=>({...ep,status:validEpisode(ep)?"available":"unavailable"}))}));}
 function allProviderDramas(){return providers.flatMap(p=>providerCatalog(p));}
+async function loadProviderCatalog(p){
+ const endpoint=providerFeedEndpoints[p],meta=providerCatalogMeta[p];
+ if(!endpoint||!validHttpsUrl(endpoint)){meta.loaded=false;meta.error="No authorized provider feed configured.";meta.live="Live Status Unknown";return false;}
+ try{
+  const response=await fetch(endpoint,{headers:{Accept:"application/json"},cache:"no-store"});
+  if(!response.ok)throw new Error("Feed request failed ("+response.status+").");
+  const payload=await response.json();
+  if(payload.provider!==p||!Array.isArray(payload.dramas))throw new Error("Provider feed identity or format mismatch.");
+  if(payload.officialDestination&&!validHttpsUrl(payload.officialDestination))throw new Error("Invalid official destination.");
+  if(payload.logoUrl&&!validHttpsUrl(payload.logoUrl))throw new Error("Invalid provider logo URL.");
+  const normalized=payload.dramas.filter(d=>d&&d.id&&d.title&&d.source===p).map(d=>({...d,episodes:(Array.isArray(d.episodes)?d.episodes:[]).map(ep=>({...ep,status:validEpisode(ep)?"available":"unavailable"}))}));
+  providerCatalogs[p].splice(0,providerCatalogs[p].length,...normalized);
+  meta.loaded=true;meta.live=payload.live===true?"Live":"Live Status Unknown";meta.logoUrl=payload.logoUrl||"";meta.officialDestination=payload.officialDestination||providerLinks[p]||"";meta.playbackType=payload.playbackType||"Mixed / per episode";meta.lastChecked=new Date().toISOString();meta.error="";
+  return true;
+ }catch(error){meta.loaded=false;meta.live="Live Status Unknown";meta.error=String(error.message||error);return false;}
+}
 function findCatalogDrama(id){return allProviderDramas().find(d=>String(d.id)===String(id));}
 const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage[k]||JSON.stringify(d))}catch{return d}};
@@ -65,7 +92,7 @@ function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.
 function card(d){return '<article class="card drama-card" tabindex="0" role="button" onclick="openDrama(\''+d.id+'\')" onkeydown="if(event.key===\'Enter\')openDrama(\''+d.id+'\')"><div class="poster"><span><small>DEMO · '+esc(d.kind.toUpperCase())+'</small>'+esc(d.poster)+'</span></div><h3>'+esc(d.title)+'</h3><div class="meta">'+esc(d.kind)+' · '+esc(d.genre)+'</div><span class="pill">Demo · '+esc(d.source)+'</span></article>'}
 function renderHome(){$("homeTrending").innerHTML=dramas.filter(d=>d.tag==="Trending").map(card).join("");$("homeNew").innerHTML=dramas.filter(d=>d.tag==="New").map(card).join("");$("homeSeries").innerHTML=dramas.filter(d=>d.kind==="Series").map(card).join("");$("continueList").innerHTML=history.length?dramas.filter(d=>history.includes(d.id)).map(card).join(""):'<div class="empty">Your recently watched dramas will appear here.</div>'}
 function initSourceSelect(){$("discoverSource").innerHTML='<option value="">Select a source…</option><option>All Sources</option>'+providers.map(p=>'<option>'+esc(p)+'</option>').join("")}
-function setSource(v){sourceChoice=v;$("query").disabled=!v;$("query").placeholder=v?"Search titles in "+v:"Select a source first";$("query").value="";renderCatalog()}
+async function setSource(v){sourceChoice=v;$("query").disabled=!v;$("query").placeholder=v?"Search titles in "+v:"Select a source first";$("query").value="";renderCatalog();if(v&&v!=="All Sources"){await loadProviderCatalog(v);renderCatalog();}else if(v==="All Sources"){await Promise.all(providers.map(loadProviderCatalog));renderCatalog();}}
 function resetSource(){sourceChoice="";$("discoverSource").value="";setSource("")}
 function setFilter(v){filter=v;renderFilters();renderCatalog()}
 function renderFilters(){const list=["All","Trending","Latest","Short Drama","Series","Genre: Romance","Genre: Mystery","Genre: Drama","Genre: Adventure","Genre: Fantasy","Mood: Emotional","Mood: Suspenseful","Mood: Uplifting","Mood: Feel-good"];$("filterChips").innerHTML=list.map(x=>'<button class="chip '+(filter===x?"active":"")+'" onclick="setFilter('+JSON.stringify(x)+')">'+esc(x)+'</button>').join("")}
@@ -83,7 +110,7 @@ function renderCatalog(){
  else if(filter==="Short Drama"||filter==="Series")list=list.filter(d=>d.kind===filter);
  else if(filter.startsWith("Genre: "))list=list.filter(d=>d.genre===filter.slice(7));
  else if(filter.startsWith("Mood: "))list=list.filter(d=>d.mood===filter.slice(6));
- $("searchNote").textContent=sourceChoice?(sourceChoice==="All Sources"?"All Sources":"Source: "+sourceChoice)+" · "+list.length+" verified catalog title(s).":"Select a source before searching.";
+ $("searchNote").textContent=sourceChoice?(sourceChoice==="All Sources"?"All Sources":"Source: "+sourceChoice)+" · "+list.length+" catalog title(s).":"Select a source before searching.";
  $("catalog").innerHTML=!sourceChoice?'<div class="empty">Choose a provider or All Sources to load a provider catalog.</div>':list.length?list.map(catalogCard).join(""):'<div class="empty">No results found in this provider catalog.</div>';
  $("recommendedEpisodes").innerHTML='<div class="empty">Up Next will show verified playable episodes when provider catalog data is connected.</div>';
 }
@@ -98,10 +125,10 @@ function renderSources(){let q=($("sourceQuery").value||"").toLowerCase();let re
 function providerDetailMarkup(p,stage){
  const link=providerLinks[p],s=providerState(p),catalog=providerCatalog(p);
  const entries=catalog.length?catalog.map(catalogCard).join(""):'<div class="empty">No verified dramas are currently available in this provider catalog. An authorized catalog connection is required before titles can be listed.</div>';
- return '<div class="card"><div class="provider">'+statusDot(s)+'<div class="provider-logo">'+esc(p.slice(0,2).toUpperCase())+'</div><div><h1 class="page-title">'+esc(p)+' Provider Catalog</h1><small class="unknown">'+esc(s.status)+' · '+esc(s.live)+'</small></div></div><div class="verification-panel">'+(stage?'<div class="spinner"></div><b>Provider check</b><p class="muted">'+esc(stage)+'</p>':'<b>Catalog availability</b><p class="muted">'+catalog.length+' verified drama(s) loaded.</p>')+'</div><div class="detail-facts"><div><span>Verification</span><b>'+esc(s.status)+'</b></div><div><span>Catalog entries</span><b>'+catalog.length+'</b></div><div><span>Playback</span><b>'+esc(s.playback)+'</b></div><div><span>Connection</span><b>'+esc(s.connection)+'</b></div></div><div class="notice">'+VERIFY_NOTICE+'</div><p class="muted">'+esc(s.reason)+'</p><div class="provider-actions">'+(link?'<a href="'+link+'" target="_blank" rel="noopener noreferrer">Open provider destination ↗</a>':'')+'<button onclick="verifyProvider('+JSON.stringify(p)+')">↻ Check again</button></div><h2>Full Provider Catalog</h2>'+entries+'</div>';
+ return '<div class="card"><div class="provider">'+statusDot(s)+'<div class="provider-logo">'+esc(p.slice(0,2).toUpperCase())+'</div><div><h1 class="page-title">'+esc(p)+' Provider Catalog</h1><small class="unknown">'+esc(s.status)+' · '+esc(s.live)+'</small></div></div><div class="verification-panel">'+(stage?'<div class="spinner"></div><b>Provider check</b><p class="muted">'+esc(stage)+'</p>':'<b>Catalog availability</b><p class="muted">'+catalog.length+' verified drama(s) loaded.</p>')+'</div><div class="detail-facts"><div><span>Verification</span><b>'+esc(s.status)+'</b></div><div><span>Catalog entries</span><b>'+catalog.length+'</b></div><div><span>Playback</span><b>'+esc(s.playback)+'</b></div><div><span>Connection</span><b>'+esc(s.connection)+'</b></div></div><div class="notice">'+VERIFY_NOTICE+'</div><div class="detail-facts"><div><span>Official destination</span><b>'+(providerCatalogMeta[p].officialDestination?"Listed":"No Official Destination")+'</b></div><div><span>Logo</span><b>'+(providerCatalogMeta[p].logoUrl?"Provided":"Not Confirmed")+'</b></div><div><span>Live status</span><b>'+esc(providerCatalogMeta[p].live)+'</b></div><div><span>Playback type</span><b>'+esc(providerCatalogMeta[p].playbackType)+'</b></div></div><p class="muted">'+esc(s.reason)+'</p><div class="provider-actions">'+(link?'<a href="'+link+'" target="_blank" rel="noopener noreferrer">Open provider destination ↗</a>':'')+'<button onclick="verifyProvider('+JSON.stringify(p)+')">↻ Check again</button></div><h2>Full Provider Catalog</h2>'+entries+'</div>';
 }
 
-function openProvider(p){showPage("providerDetail");$("providerDetailBody").innerHTML=providerDetailMarkup(p,"Preparing provider check…");verifyProvider(p);}
+async function openProvider(p){showPage("providerDetail");$("providerDetailBody").innerHTML=providerDetailMarkup(p,"Loading authorized provider catalog…");await loadProviderCatalog(p);$("providerDetailBody").innerHTML=providerDetailMarkup(p,null);verifyProvider(p);}
 async function verifyProvider(p){let s=providerState(p);s.status="Checking";s.connection="Not Connected";s.live="Live Status Unknown";saveProviderState(p,s);renderSources();for(const step of verificationSteps){if(!$("providerDetailBody"))return;$("providerDetailBody").innerHTML=providerDetailMarkup(p,step);await new Promise(resolve=>setTimeout(resolve,450));}const link=providerLinks[p];s={status:"Not Verified",connection:"Not Connected",live:"Live Status Unknown",playback:"Not detected — no authorized player configured",catalog:"No verified catalog",reason:link?"A destination URL exists in the directory, but this static app has no authorized provider API/feed, permission evidence, or validated embedded player. A URL alone cannot establish availability or playback.":"No official destination is configured, and no authorized provider feed or permitted playback integration is available.",lastChecked:new Date().toLocaleString()};saveProviderState(p,s);$("providerDetailBody").innerHTML=providerDetailMarkup(p,null);renderSources();}
 function recheckPreviouslyOpenedProviders(){Object.keys(providerChecks).forEach(p=>{if(providers.includes(p)&&providerChecks[p].status==="Verified")verifyProvider(p);});}
 
