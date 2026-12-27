@@ -52,7 +52,8 @@ function validEpisode(ep){
 function providerCatalog(p){return dramaCatalog.filter(d=>d.source===p);}
 function allProviderDramas(){return dramaCatalog.filter(d=>d.verifiedPlayable===true&&d.playbackTestStatus==="passed"&&d.playbackType==="iframe"&&Array.isArray(d.episodes)&&d.episodes.some(validEpisode));}
 async function loadProviderCatalog(p){return false;}
-function findCatalogDrama(id){return allProviderDramas().find(d=>String(d.id)===String(id));}
+function featuredFeedDrama(){return {...featuredDrama,playbackUrl:featuredDrama.embedUrl,playbackType:"iframe",embedAllowed:true,verifiedPlayable:false,availabilityStatus:"Embed available; playback subject to YouTube",episodes:[{number:1,playbackUrl:featuredDrama.embedUrl,officialUrl:featuredDrama.officialUrl,playbackType:"iframe",embedAllowed:true,status:"available",verifiedPlayable:false}],kind:"Full Movie Short Drama"};}
+function findCatalogDrama(id){return allProviderDramas().find(d=>String(d.id)===String(id))||(String(id)===String(featuredDrama.id)?featuredFeedDrama():undefined);}
 function youtubeId(url){try{const u=new URL(url),host=u.hostname.toLowerCase();if(host==="youtu.be")return u.pathname.split("/").filter(Boolean)[0]||"";if(["youtube.com","www.youtube.com","m.youtube.com","youtube-nocookie.com","www.youtube-nocookie.com"].includes(host)){const v=u.searchParams.get("v");if(v)return v;const p=u.pathname.split("/").filter(Boolean);if(["embed","shorts","live","v"].includes(p[0]))return p[1]||"";}}catch{}return "";}
 function addLinkedDrama(e){
  e.preventDefault();const title=$("linkTitle").value.trim(),id=youtubeId($("linkUrl").value.trim());
@@ -234,7 +235,9 @@ function appendForYouBatch(){
  else root.insertAdjacentHTML("beforeend",'<div class="fy-more">End of currently verified playable catalog.</div>');
 }
 function renderForYou(){
- const list=allProviderDramas(),watched=list.filter(d=>history.includes(d.id)||likes.includes(d.id)),genres=watched.map(d=>d.genre);
+ const catalog=allProviderDramas(),featured=featuredFeedDrama();
+ const list=[featured,...catalog].filter((d,i,a)=>a.findIndex(x=>String(x.id)===String(d.id))===i);
+ const watched=list.filter(d=>history.includes(d.id)||likes.includes(d.id)),genres=watched.map(d=>d.genre);
  forYouPicks=list.slice().sort((a,b)=>genres.filter(g=>g===b.genre).length-genres.filter(g=>g===a.genre).length);
  forYouIndex=0;
  const root=$("forYouList");root.innerHTML="";
