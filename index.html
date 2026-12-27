@@ -18,13 +18,13 @@ nav button span{font-size:20px}
 .settings-top:active{background:#40351f}
 .saved-tab{flex:0 0 auto}
 @media(max-width:380px){nav button{font-size:9px}}
-.provider-logo-img{width:52px;height:52px;flex:0 0 52px;object-fit:contain;border-radius:13px;background:#fff;padding:2px;box-shadow:0 5px 14px #0006}.poster-unavailable{height:145px;border-radius:11px;background:linear-gradient(145deg,#24221d,#111);border:1px dashed #5a4c32;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:#d9c38e;font-size:12px;font-weight:700}.poster-unavailable small{display:block;color:#aaa;font-size:10px;font-weight:400;margin-top:5px}</style></head><body>
+.row-source{display:flex;gap:8px;align-items:center}.row-source .search{flex:1;min-width:0;margin:8px 0 12px}.row-source .btn{flex:0 0 auto}.provider-logo-img{width:52px;height:52px;flex:0 0 52px;object-fit:contain;border-radius:13px;background:#fff;padding:2px;box-shadow:0 5px 14px #0006}.poster-unavailable{height:145px;border-radius:11px;background:linear-gradient(145deg,#24221d,#111);border:1px dashed #5a4c32;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:#d9c38e;font-size:12px;font-weight:700}.poster-unavailable small{display:block;color:#aaa;font-size:10px;font-weight:400;margin-top:5px}</style></head><body>
 <header><div><div class="brandlockup"><div class="appmark">ZF</div><div class="brand">Z <span>FRIEND</span></div></div><div class="tag">SHORT DRAMA · YOUR WAY</div><span class="adfree">AD-FREE · NO AD SLOTS</span></div><button class="settings-top" aria-label="Settings" onclick="showPage('settings')">⚙</button></header>
 <main>
 <section id="home" class="page active"><div class="hero"><div class="eyebrow">A WORLD OF STORIES</div><h1>Your next<br><span style="color:var(--gold2)">favorite drama.</span></h1><p>Discover short dramas and series from official provider destinations.</p><button class="btn" onclick="showPage('discover')">Explore dramas</button> <button class="btn secondary" onclick="showPage('sources')">Browse sources</button></div>
 <div class="notice">Demo titles are for layout preview only. Official show posters and episode metadata are not connected yet.</div><div class="section-head"><h2>Trending picks</h2><button class="linkbtn" onclick="showPage('discover')">See all</button></div><div id="homeTrending" class="grid"></div>
 <div class="section-head"><h2>New releases</h2><button class="linkbtn" onclick="showPage('discover')">See all</button></div><div id="homeNew" class="grid"></div><div class="section-head"><h2>Popular series</h2></div><div id="homePopular" class="grid"></div><div class="section-head"><h2>Continue Watching</h2></div><div id="continueList" class="grid"></div><div class="section-head"><h2>Drama Sources</h2><button class="linkbtn" onclick="showPage('sources')">All Sources ↗</button></div><div class="notice">Browse provider details, source status, sample titles and episode lists.</div></section>
-<section id="discover" class="page"><h1>Discover</h1><input id="query" class="search" placeholder="Search dramas, genres or sources" oninput="renderCatalog()"><div id="filterChips" class="chips"></div><div id="catalog" class="grid"></div></section>
+<section id="discover" class="page"><h1>Discover</h1><p class="muted">Choose a source before searching its catalog.</p><label for="discoverSource">Source</label><div class="row-source"><select id="discoverSource" class="search" onchange="setDiscoverSource(this.value)"><option value="">Select a source…</option><option value="All Sources">All Sources</option>'+providerNames.map(n=>'<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>').join("")+'</select><button class="btn secondary small" type="button" onclick="resetDiscoverSource()">Reset</button></div><label for="query">Drama or series title</label><input id="query" class="search" placeholder="Select a source first" oninput="renderCatalog()" disabled><div id="sourceSearchMessage" class="notice">Please select a source first.</div><div id="filterChips" class="chips"></div><div id="catalog" class="grid"></div></section>
 <section id="sources" class="page"><h1>Sources</h1><p class="muted">Provider directory. Availability and playback support are shown separately.</p><div class="notice">Only official links are provided where identified. No third-party scraping, unauthorized embeds, or hosted streams. Live catalog/API availability is not connected. Provider pages show sample data only.</div><input id="sourceQuery" class="search" placeholder="Search providers" oninput="renderSources()"><div id="sourceChips" class="chips"></div><div id="providerList" class="grid providers-grid"></div></section>
 <section id="providerPage" class="page"><button class="btn secondary small back" onclick="showPage('sources')">← All providers</button><div id="providerPageBody"></div></section>
 <section id="detail" class="page"><button class="btn secondary small back" onclick="showPage('discover')">← Back</button><div id="detailBody"></div></section>
@@ -95,11 +95,44 @@ function posterArt(d){
 }
 function dramaCard(d){return '<article class="card" onclick="openDrama(\\''+d.id+'\\')"><div class="poster-unavailable">Official poster unavailable<small>Verified provider poster feed is not connected</small></div><h3>'+escapeHtml(d.title)+'</h3><div class="meta">'+escapeHtml(d.kind)+' · '+escapeHtml(d.genre)+'</div><span class="sourcepill">Demo entry · Source: '+escapeHtml(d.source)+'</span></article>'}
 function renderHome(){document.getElementById("homeTrending").innerHTML=dramas.slice(0,4).map(dramaCard).join("");document.getElementById("homeNew").innerHTML=dramas.slice().reverse().slice(0,4).map(dramaCard).join("");document.getElementById("homePopular").innerHTML=dramas.filter(d=>d.kind==="Series").slice(0,4).map(dramaCard).join("");document.getElementById("continueList").innerHTML=history.length?dramas.filter(d=>history.includes(d.id)).map(dramaCard).join(""):'<div class="empty">Your recently opened dramas will appear here.</div>'}
-function renderCatalog(){let q=(document.getElementById("query").value||"").toLowerCase();let list=dramas.filter(d=>(d.title+" "+d.source+" "+d.genre+" "+d.kind+" "+d.mood).toLowerCase().includes(q));if(activeFilter==="Latest")list=list.slice().reverse();else if(activeFilter==="Short Drama")list=list.filter(d=>d.kind==="Short Drama");else if(activeFilter==="Series")list=list.filter(d=>d.kind==="Series");else if(activeFilter.startsWith("Genre: "))list=list.filter(d=>d.genre===activeFilter.slice(7));else if(activeFilter.startsWith("Mood: "))list=list.filter(d=>d.mood===activeFilter.slice(6));else if(activeFilter.startsWith("Source: "))list=list.filter(d=>d.source===activeFilter.slice(8));document.getElementById("catalog").innerHTML=list.length?list.map(dramaCard).join(""):'<div class="empty">No matching demo entries. Official provider catalog data is not connected.</div>'}
+let discoverSource="";
+function setDiscoverSource(v){
+ discoverSource=v;
+ const q=document.getElementById("query");
+ q.disabled=!v;
+ q.placeholder=v?"Search titles in "+v:"Select a source first";
+ q.value="";
+ document.getElementById("sourceSearchMessage").textContent=v?"Searching within "+v+". Results currently include demo entries only; official provider catalog access is not connected.":"Please select a source first.";
+ renderCatalog();
+}
+function resetDiscoverSource(){
+ discoverSource="";
+ document.getElementById("discoverSource").value="";
+ setDiscoverSource("");
+}
+function renderCatalog(){
+ const q=(document.getElementById("query").value||"").trim().toLowerCase();
+ const msg=document.getElementById("sourceSearchMessage");
+ const el=document.getElementById("catalog");
+ if(!discoverSource){
+  msg.textContent="Please select a source first.";
+  el.innerHTML='<div class="empty">Choose a provider or All Sources before searching.</div>';
+  return;
+ }
+ let list=dramas.filter(d=>(discoverSource==="All Sources"||d.source===discoverSource)&&(!q||d.title.toLowerCase().includes(q)));
+ if(activeFilter==="Latest")list=list.slice().reverse();
+ else if(activeFilter==="Short Drama")list=list.filter(d=>d.kind==="Short Drama");
+ else if(activeFilter==="Series")list=list.filter(d=>d.kind==="Series");
+ else if(activeFilter.startsWith("Genre: "))list=list.filter(d=>d.genre===activeFilter.slice(7));
+ else if(activeFilter.startsWith("Mood: "))list=list.filter(d=>d.mood===activeFilter.slice(6));
+ else if(activeFilter.startsWith("Source: "))list=list.filter(d=>d.source===activeFilter.slice(8));
+ msg.textContent="Source: "+discoverSource+" · Demo entries only; verified provider titles and posters are not connected.";
+ el.innerHTML=list.length?list.map(dramaCard).join(""):'<div class="empty">No matching titles in this source. The official provider catalog may not be connected.</div>';
+}
 function setupFilters(){let fs=["Trending","Latest","Short Drama","Series","Genre: Romance","Genre: Mystery","Genre: Adventure","Genre: Drama","Genre: Thriller","Mood: Emotional","Mood: Suspenseful","Mood: Uplifting","Mood: Feel-good",...providerNames.map(n=>"Source: "+n)];document.getElementById("filterChips").innerHTML=fs.map(x=>'<button class="chip '+(x===activeFilter?'active':'')+'" onclick="activeFilter='+JSON.stringify(x)+';setupFilters();renderCatalog()">'+x+'</button>').join("")}
 function providerCard(n){let v=official[n];let isMain=["ReelFren","DramaFren","Narto Drama"].includes(n);return '<div class="card"><div class="provider"><div class="logo">'+n.slice(0,2).toUpperCase()+'</div><div class="provider-info"><b>'+n+'</b><small class="'+(v?'status':'status off')+'">'+(v?(isMain?'Official destination listed':'Official destination listed'):'Not verified · no official link added')+'</small></div></div><div class="provider-actions">'+(v?'<a href="'+v[0]+'" target="_blank" rel="noopener">Open official destination ↗</a>':'<span class="meta">No verified destination</span>')+' <button class="linkbtn" onclick="filterBySource('+JSON.stringify(n)+')">View listed dramas</button></div></div>'}
 function renderSources(){let q=(document.getElementById("sourceQuery").value||"").toLowerCase();document.getElementById("providerList").innerHTML=providerNames.filter(n=>n.toLowerCase().includes(q)).map(providerCard).join("")}
-function filterBySource(n){document.getElementById("query").value=n;activeFilter="Trending";setupFilters();renderCatalog();showPage("discover")}
+function filterBySource(n){showPage("discover");document.getElementById("discoverSource").value=n;setDiscoverSource(n)}
 function openDrama(id){currentDrama=dramas.find(d=>d.id===id);if(!currentDrama)return;document.getElementById("detailBody").innerHTML='<div class="poster-unavailable" style="height:210px">Official poster unavailable<small>Verified provider poster feed is not connected</small></div><h1>'+escapeHtml(currentDrama.title)+'</h1><span class="sourcepill">Source: '+currentDrama.source+'</span><p class="muted">'+currentDrama.kind+' · '+currentDrama.genre+' · '+currentDrama.episodes+' listed episodes</p><p>'+currentDrama.desc+'</p><div class="notice">Sample catalog entry for interface demonstration. Provider API, official episode data, and authorized playback are not connected.</div><h2>Episodes</h2><div class="grid">'+Array.from({length:currentDrama.episodes},(_,i)=>'<button class="btn secondary" onclick="openEpisode('+(i+1)+')">Episode '+(i+1)+' ↗</button>').join("")+'</div>';showPage("detail")}
 function openEpisode(n){currentEpisode=n;history=[currentDrama.id,...history.filter(x=>x!==currentDrama.id)].slice(0,15);localStorage.zf_history=JSON.stringify(history);document.getElementById("playerInfo").innerHTML='<h2>'+currentDrama.title+' · Episode '+n+'</h2><div class="muted">Source: '+currentDrama.source+' · Provider uploader details unavailable</div><p>'+currentDrama.desc+'</p>';document.getElementById("playMessage").textContent="No authorized embedded player is configured. Use the provider’s official destination if available.";renderComments();document.getElementById("upNext").innerHTML=dramas.filter(d=>d.id!==currentDrama.id).slice(0,3).map(dramaCard).join("");showPage("player")}
 function renderComments(){let a=comments[currentDrama.id]||[];document.getElementById("commentCount").textContent=a.length;document.getElementById("comments").innerHTML=a.length?a.map(x=>'<div class="comment"><b>Guest</b><p>'+escapeHtml(x)+'</p></div>').join(""):'<p class="muted">No comments yet.</p>'}
@@ -144,7 +177,7 @@ function renderProviderCatalog(){
  if(!el)return;
  el.innerHTML='<div class="catalog-unavailable">No verified live catalog is connected for '+escapeHtml(selectedProvider)+'. Official posters, titles, and episode lists will appear here only after an authorized provider feed is available.</div>';
 }
-function filterBySource(n){openProvider(n)}
+function filterBySource(n){showPage("discover");document.getElementById("discoverSource").value=n;setDiscoverSource(n)}
 function openEpisode(n){
  currentEpisode=n;
  history=[currentDrama.id,...history.filter(x=>x!==currentDrama.id)].slice(0,15);
