@@ -67,7 +67,7 @@ providerCatalogs["DramaBox"].push(
  {id:"dramabox-grand-duke-daughter",title:"The World Calls Her a Demon, but the Grand Duke Calls Her Daughter",source:"DramaBox",kind:"Short Drama",genre:"Fantasy",mood:"Feel-good",description:"A family fantasy series listed on DramaBox's official website.",episodeCount:51,tag:"New",catalogUrl:"https://www.dramabox.com/drama/42000039002/The-World-Calls-Her-a-Demon-but-the-Grand-Duke-Calls-Her-Daughter"}
 );
 const providerFeedEndpoints=Object.fromEntries(providers.map(p=>[p,""]));
-const providerCatalogMeta=Object.fromEntries(providers.map(p=>[p,{loaded:true,live:"Live Status Unknown",logoUrl:"",officialDestination:providerLinks[p]||"",playbackType:"Official provider page",lastChecked:null,error:"Static public catalog metadata; authorized playback feed not connected."}]));
+const providerCatalogMeta=Object.fromEntries(providers.map(p=>[p,{loaded:(providerCatalogs[p]||[]).length>0,live:"Live Status Unknown",logoUrl:"",officialDestination:providerLinks[p]||"",playbackType:(providerCatalogs[p]||[]).length?"Official provider page":"Not detected",lastChecked:null,error:(providerCatalogs[p]||[]).length?"Static public catalog metadata; authorized playback feed not connected.":"No public title listing has been added yet."}]));
 function validHttpsUrl(value){try{return new URL(value).protocol==="https:";}catch{return false;}}
 function validEpisode(ep){
  if(!ep||!ep.playbackUrl||!validHttpsUrl(ep.playbackUrl))return false;
