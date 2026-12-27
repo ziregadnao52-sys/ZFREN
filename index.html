@@ -65,7 +65,8 @@ function providerCatalog(p){return dramaCatalog.filter(d=>d.source===p);}
 function allProviderDramas(){return dramaCatalog.filter(d=>d.verifiedPlayable===true&&d.playbackTestStatus==="passed"&&["iframe","video"].includes(d.playbackType)&&Array.isArray(d.episodes)&&d.episodes.some(ep=>ep&&ep.verifiedPlayable===true&&["iframe","video"].includes(ep.playbackType)&&validEpisode(ep)));}
 async function loadProviderCatalog(p){return false;}
 function featuredFeedDrama(){return {...featuredDrama,playbackUrl:featuredDrama.embedUrl,playbackType:"iframe",embedAllowed:true,verifiedPlayable:false,availabilityStatus:"Embed available; playback subject to YouTube",episodes:[{number:1,playbackUrl:featuredDrama.embedUrl,officialUrl:featuredDrama.officialUrl,playbackType:"iframe",embedAllowed:true,status:"available",verifiedPlayable:false}],kind:"Full Movie Short Drama"};}
-function findCatalogDrama(id){return allProviderDramas().find(d=>String(d.id)===String(id))||dramaCatalog.find(d=>String(d.id)===String(id))||bundledOfficialDramas.find(d=>String(d.id)===String(id))||(String(id)===String(featuredDrama.id)?featuredFeedDrama():undefined);}
+function browseDramas(){const all=[...bundledOfficialDramas,...dramaCatalog];return all.filter((d,i,a)=>a.findIndex(x=>String(x.id)===String(d.id))===i);}
+function findCatalogDrama(id){return browseDramas().find(d=>String(d.id)===String(id))||(String(id)===String(featuredDrama.id)?featuredFeedDrama():undefined);}
 function youtubeId(url){try{const u=new URL(url),host=u.hostname.toLowerCase();if(host==="youtu.be")return u.pathname.split("/").filter(Boolean)[0]||"";if(["youtube.com","www.youtube.com","m.youtube.com","youtube-nocookie.com","www.youtube-nocookie.com"].includes(host)){const v=u.searchParams.get("v");if(v)return v;const p=u.pathname.split("/").filter(Boolean);if(["embed","shorts","live","v"].includes(p[0]))return p[1]||"";}}catch{}return "";}
 function addLinkedDrama(e){
  e.preventDefault();const title=$("linkTitle").value.trim(),id=youtubeId($("linkUrl").value.trim());
@@ -85,7 +86,7 @@ function toggleMenu(){$("topMenu").hidden=!$("topMenu").hidden}
 function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$("topMenu").hidden=true;if(id==="home")renderHome();if(id==="saved")renderSaved();if(id==="foryou")renderForYou();if(id==="sources")renderSources();if(id==="upload")renderUploads();window.scrollTo({top:0,behavior:"smooth"})}
 function card(d){return catalogCard(d);}
 function renderHome(){
- const list=allProviderDramas();
+ const list=browseDramas();
  $("homeTrending").innerHTML=list.filter(d=>d.tag==="Trending").map(catalogCard).join("")||'<div class="empty">No verified short dramas are connected yet. Connect a permitted catalog feed to display titles.</div>';
  $("homeNew").innerHTML=list.filter(d=>d.tag!=="Trending").slice(0,12).map(catalogCard).join("")||'<div class="empty">New releases will appear here when a permitted feed is connected.</div>';
  $("homeSeries").innerHTML=list.map(discoverCard).join("")||'<div class="empty">Your full-movie short-drama catalog will appear here.</div>';
@@ -153,7 +154,7 @@ function renderFeaturedDrama(){
 }
 function renderCatalog(){
  renderFeaturedDrama();
- const q=($("query").value||"").toLowerCase().trim();let list=allProviderDramas();
+ const q=($("query").value||"").toLowerCase().trim();let list=browseDramas();
  if(q)list=list.filter(d=>[d.title,d.genre,d.description,d.source].some(v=>String(v||"").toLowerCase().includes(q)));
  if(filter!=="All"){const terms={Romance:/romance|romantic|love/i,Horror:/horror|scary|thriller/i,Mafia:/mafia|gangster|crime boss/i,Fantasy:/fantasy|magic|supernatural/i,Pinoy:/pinoy|filipino|tagalog|philippines/i,English:/english/i};const re=terms[filter];if(re)list=list.filter(d=>re.test([d.genre,d.category,d.language,d.title].map(v=>String(v||"")).join(" ")));}
  $("catalog").innerHTML=list.length?list.map(discoverCard).join(""):'<div class="empty">'+(q?'No matching dramas found.':'No verified video catalog is connected yet. Configure a permitted public-source feed before titles can appear.')+'</div>';
@@ -179,7 +180,7 @@ function recheckPreviouslyOpenedProviders(){Object.keys(providerChecks).forEach(
 function toggleDetailMore(button){const description=button.closest(".detail-video-info").querySelector(".detail-description");if(description)description.hidden=!description.hidden;}
 function openDrama(id){
  const found=findCatalogDrama(id);if(!found){alert("This drama is not currently available in the verified catalog.");return;}current=found;
- let ep=Array.isArray(current.episodes)?current.episodes.find(x=>x&&x.verifiedPlayable===true&&validEpisode(x)):null;
+ let ep=Array.isArray(current.episodes)?current.episodes.find(x=>x&&x.verifiedPlayable===true&&["iframe","video"].includes(x.playbackType)&&validEpisode(x)):null;
  const officialRaw=current.officialUrl||current.sourceUrl||current.sourceLink||current.playbackUrl||(Array.isArray(current.episodes)&&current.episodes[0]?(current.episodes[0].officialUrl||current.episodes[0].playbackUrl):"");const official=validHttpsUrl(officialRaw)?esc(officialRaw):"";
  /* Attempt official YouTube embedding for bundled public-source titles. Actual playback
     still depends on YouTube and the uploader's embed settings. */
