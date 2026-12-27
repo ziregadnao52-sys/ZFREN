@@ -157,7 +157,7 @@ function renderCatalog(){
  const q=($("query").value||"").toLowerCase().trim();let list=allProviderDramas();
  if(q)list=list.filter(d=>[d.title,d.genre,d.description,d.source].some(v=>String(v||"").toLowerCase().includes(q)));
  if(filter!=="All"){const terms={Romance:/romance|romantic|love/i,Horror:/horror|scary|thriller/i,Mafia:/mafia|gangster|crime boss/i,Fantasy:/fantasy|magic|supernatural/i,Pinoy:/pinoy|filipino|tagalog|philippines/i,English:/english/i};const re=terms[filter];if(re)list=list.filter(d=>re.test([d.genre,d.category,d.language,d.title].map(v=>String(v||"")).join(" ")));}
- $("catalog").innerHTML=list.length?list.map(catalogCard).join(""):'<div class="empty">'+(q?'No matching dramas found.':'No verified video catalog is connected yet. Configure a permitted public-source feed before titles can appear.')+'</div>';
+ $("catalog").innerHTML=list.length?list.map(discoverCard).join(""):'<div class="empty">'+(q?'No matching dramas found.':'No verified video catalog is connected yet. Configure a permitted public-source feed before titles can appear.')+'</div>';
  $("recommendedEpisodes").innerHTML=list.slice(0,6).map(discoverCard).join("")||'<div class="empty">Recommended dramas will appear here when the catalog is connected.</div>';
 }
 const providerChecks=load("zf_provider_checks",{});
