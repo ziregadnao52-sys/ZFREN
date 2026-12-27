@@ -91,7 +91,7 @@ function posterArtwork(title,genre){
 }
 function catalogCard(d){
  const poster=d.posterUrl||posterArtwork(d.title,d.genre),id=JSON.stringify(String(d.id));
- return '<article class="card drama-card" tabindex="0" role="button" aria-label="Open details for '+esc(d.title)+'" onclick="openDrama('+id+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openDrama('+id+')}"><div class="video-thumb"><img src="'+esc(poster)+'" alt="'+esc(d.title)+' poster" loading="lazy"><span class="duration">'+esc(d.duration||"Duration unavailable")+'</span><button class="card-play" type="button" onclick="event.stopPropagation();openDrama('+id+')">▶ View details</button></div><h3>'+esc(d.title)+'</h3><div class="meta">'+esc(d.genre||"Short Drama")+' · '+esc(d.source||"Official source")+'</div><div class="meta">'+esc(d.description||"")+'</div></article>';
+ return `<article class="card drama-card" tabindex="0" role="button" aria-label="Open details for ${esc(d.title)}" onclick='openDrama(${id})' onkeydown='if(event.key==="Enter"||event.key===" "){event.preventDefault();openDrama(${id})}'><div class="video-thumb"><img src="${esc(poster)}" alt="${esc(d.title)} poster" loading="lazy"><span class="duration">${esc(d.duration||"Duration unavailable")}</span><button class="card-play" type="button" onclick='event.stopPropagation();openDrama(${id})'>▶ View details</button></div><h3>${esc(d.title)}</h3><div class="meta">${esc(d.genre||"Short Drama")} · ${esc(d.source||"Official source")}</div><div class="meta">${esc(d.description||"")}</div></article>`;
 }
 function renderCatalog(){
  const q=($("query").value||"").toLowerCase().trim();let list=allProviderDramas();
