@@ -335,7 +335,7 @@ function feedTogglePlayback(id,button){
  const frame=card.querySelector("iframe.fy-media"),video=card.querySelector("video.fy-media"),wantsPlay=button.dataset.state==="paused";
  if(frame){
   if(!frame.src&&frame.dataset.src)frame.src=frame.dataset.src;
-  attachYouTubePlayer(frame,card,wantsPlay).then(player=>{if(!player)return;try{if(wantsPlay){player.unMute();player.playVideo();}else player.pauseVideo();}catch{}});
+  attachYouTubePlayer(frame,card,false).then(player=>{if(!player)return;try{if(wantsPlay){player.unMute();player.playVideo();}else player.pauseVideo();}catch{}});
  }else if(video){if(wantsPlay)video.play().then(()=>setFeedPlaybackButton(card,true)).catch(()=>setFeedPlaybackButton(card,false));else{video.pause();setFeedPlaybackButton(card,false);}}
 }
 function observeForYou(){
