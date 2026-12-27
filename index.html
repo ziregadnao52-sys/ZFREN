@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090909">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090909"><meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Z FRIEND — Short Drama</title>
 <style>
 :root{color-scheme:dark;--bg:#090909;--surface:#141414;--surface2:#1c1b18;--line:#302c24;--gold:#d8b45b;--gold2:#f2d995;--text:#f6f2e9;--muted:#aaa59a;--green:#85c69a}
@@ -127,7 +127,7 @@ function openDrama(id){
  let player='';
  if(ep&&ep.verifiedPlayable===true&&validEpisode(ep)){
   if(ep.playbackType==="iframe"&&ep.embedAllowed===true){
-   let src=ep.playbackUrl;try{const u=new URL(src);if(["youtube.com","www.youtube.com","www.youtube-nocookie.com"].includes(u.hostname)){const vid=u.pathname.split("/").filter(Boolean).pop();src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(vid)+"?autoplay=0&controls=1&playsinline=1&cc_load_policy=1&fs=1&rel=0";}}catch{}
+   let src=ep.playbackUrl;try{const u=new URL(src);if(["youtube.com","www.youtube.com","www.youtube-nocookie.com"].includes(u.hostname)){const vid=u.pathname.split("/").filter(Boolean).pop();src="https://www.youtube.com/embed/"+encodeURIComponent(vid)+"?autoplay=0&controls=1&playsinline=1&cc_load_policy=1&fs=1&rel=0&origin="+encodeURIComponent(location.origin);}}catch{}
    player='<div class="now-playing"><div class="now-playing-label">NOW PLAYING</div><h2>'+esc(current.title)+'</h2><div class="detail-inline-player"><iframe title="'+esc(current.title)+' video player" src="'+esc(src)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>';
   }else if(ep.playbackType==="video"){
    player='<div class="now-playing"><div class="now-playing-label">NOW PLAYING</div><h2>'+esc(current.title)+'</h2><div class="detail-inline-player"><video src="'+esc(ep.playbackUrl)+'" controls playsinline preload="metadata"></video></div></div>';
@@ -193,7 +193,7 @@ function feedEmbedUrl(d){
  let u;try{u=new URL(ep.playbackUrl)}catch{return ""}
  if(u.hostname==="www.youtube.com"||u.hostname==="youtube.com"||u.hostname==="www.youtube-nocookie.com"){
   const id=u.pathname.split("/").filter(Boolean).pop();if(!id)return "";
-  return "https://www.youtube.com/embed/"+encodeURIComponent(id)+"?autoplay=1&mute=1&playsinline=1&controls=1&rel=0";
+  return "https://www.youtube.com/embed/"+encodeURIComponent(id)+"?autoplay=1&mute=1&playsinline=1&controls=1&rel=0&origin="+encodeURIComponent(location.origin);
  }
  return ep.playbackUrl;
 }
