@@ -92,7 +92,7 @@ function posterArtwork(title,genre){
 }
 function catalogCard(d){
  const poster=d.posterUrl||posterArtwork(d.title,d.genre),id=JSON.stringify(String(d.id));
- return `<article class="card drama-card" tabindex="0" role="button" aria-label="Open details for ${esc(d.title)}" onclick='openDrama(${id})' onkeydown='if(event.key==="Enter"||event.key===" "){event.preventDefault();openDrama(${id})}'><div class="video-thumb"><img src="${esc(poster)}" alt="${esc(d.title)} poster" loading="lazy"><span class="duration">${esc(d.duration||"Duration unavailable")}</span><button class="card-play" type="button" onclick='event.stopPropagation();openDrama(${id})'>▶ View details</button></div><h3>${esc(d.title)}</h3><div class="meta">${esc(d.genre||"Short Drama")} · ${esc(d.source||"Official source")}</div><div class="meta">${esc(d.description||"")}</div></article>`;
+ return `<article class="card drama-card" tabindex="0" role="button" aria-label="Open details for ${esc(d.title)}" onclick='openDrama(${id})' onkeydown='if(event.key==="Enter"||event.key===" "){event.preventDefault();openDrama(${id})}'><div class="video-thumb"><img src="${esc(poster)}" alt="${esc(d.title)} poster" loading="lazy"><span class="duration">${esc(d.duration||"Duration unavailable")}</span></div><h3>${esc(d.title)}</h3><div class="meta">${esc(d.genre||"Short Drama")} · ${esc(d.source||"Official source")}</div><div class="meta">${esc(d.description||"")}</div></article>`;
 }
 const bundledOfficialDramas=[
 {id:"oXefk5SJnbQ",title:"Hapdi Ng Tag-init",officialUrl:"https://www.youtube.com/watch?v=oXefk5SJnbQ",playbackUrl:"https://www.youtube.com/watch?v=oXefk5SJnbQ",posterUrl:"https://i.ytimg.com/vi/oXefk5SJnbQ/hqdefault.jpg",source:"Jungo Pinoy · Official YouTube",genre:"Pinoy · Drama",language:"Tagalog",duration:"1:11:40",description:"Official full Tagalog drama movie. Hosted by Jungo Pinoy.",playbackType:"external",verifiedPlayable:true,sourceLinkVerified:true,playbackTestStatus:"source-link-verified",tag:"New"},
@@ -202,20 +202,21 @@ function renderSaved(){let tabs=["Saved","Liked Videos","Watch History","My List
 let forYouObserver=null;
 function feedEmbedUrl(d){
  const ep=Array.isArray(d.episodes)?d.episodes.find(x=>x&&x.verifiedPlayable===true):null;
- if(!ep||ep.playbackType!=="iframe"||ep.embedAllowed!==true||!ep.playbackUrl)return "";
+ if(!ep||!ep.playbackUrl)return "";
  let u;try{u=new URL(ep.playbackUrl)}catch{return ""}
  const host=u.hostname.toLowerCase();
- if(["www.youtube.com","youtube.com","m.youtube.com","youtu.be","www.youtube-nocookie.com","youtube-nocookie.com"].includes(host)){
+ const youtubeHosts=["www.youtube.com","youtube.com","m.youtube.com","youtu.be","www.youtube-nocookie.com","youtube-nocookie.com"];
+ if(youtubeHosts.includes(host)){
   const id=youtubeId(u.href);if(!/^[A-Za-z0-9_-]{11}$/.test(id))return "";
   return "https://www.youtube.com/embed/"+encodeURIComponent(id)+"?autoplay=1&mute=1&playsinline=1&controls=1&rel=0&enablejsapi=1&origin="+encodeURIComponent(location.origin);
  }
- if(host==="player.bilibili.com"&&u.pathname==="/player.html"){u.searchParams.set("autoplay","1");return u.href;}
+ if(ep.playbackType==="iframe"&&ep.embedAllowed===true&&host==="player.bilibili.com"&&u.pathname==="/player.html"){u.searchParams.set("autoplay","1");return u.href;}
  return "";
 }
 function feedCard(d){
  const ep=Array.isArray(d.episodes)?d.episodes.find(x=>x&&x.verifiedPlayable===true):null,embed=feedEmbedUrl(d),source=d.source||"Official source",poster=d.posterUrl||("https://i.ytimg.com/vi/"+(youtubeId(d.officialUrl)||"")+"/hqdefault.jpg");
  const posterMarkup='<img class="fy-poster" src="'+esc(poster)+'" alt="'+esc(d.title)+' poster" loading="lazy">';
- const media=embed?'<div class="fy-stage">'+posterMarkup+'<iframe class="fy-media" data-src="'+esc(embed)+'" title="'+esc(d.title)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="fy-play" type="button" onclick="playFeedVideo('+JSON.stringify(String(d.id))+',this)">▶ <span>Tap to play</span></button></div>':(ep&&ep.playbackType==="video"&&validEpisode(ep)?'<div class="fy-stage">'+posterMarkup+'<video class="fy-media" src="'+esc(ep.playbackUrl)+'" controls playsinline preload="metadata"></video></div>':'<div class="fy-stage">'+posterMarkup+'<div class="fy-media" style="display:grid;place-items:center;color:#d8b45b"><div style="text-align:center;padding:24px"><div style="font-size:42px">▶</div><b>Watch on official source</b><p class="muted">This source opens on its official platform.</p><a class="btn fy-watch" href="'+esc(d.officialUrl)+'" target="_blank" rel="noopener noreferrer">Open official video source ↗</a></div></div></div>');
+ const media=embed?'<div class="fy-stage">'+posterMarkup+'<iframe class="fy-media" data-src="'+esc(embed)+'" title="'+esc(d.title)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="fy-play" type="button" onclick="playFeedVideo('+JSON.stringify(String(d.id))+',this)">▶ <span>Tap to play</span></button></div>':(ep&&ep.playbackType==="video"&&validEpisode(ep)?'<div class="fy-stage">'+posterMarkup+'<video class="fy-media" src="'+esc(ep.playbackUrl)+'" controls playsinline preload="metadata"></video></div>':'<div class="fy-stage">'+posterMarkup+'<div class="fy-media" style="display:grid;place-items:center;color:#d8b45b"><div style="text-align:center;padding:24px"><div style="font-size:42px">▶</div><b>In-app video unavailable</b></div></div></div>');
  const description=String(d.description||"Full movie short drama").slice(0,180),id=JSON.stringify(String(d.id));
  return '<article class="fy-card" data-drama-id="'+esc(d.id)+'">'+media+'<div class="fy-overlay"><div class="fy-source">'+esc(source)+' · '+esc(d.genre||"Short Drama")+' · '+esc(d.duration||"Duration unavailable")+'</div><div class="fy-title" onclick="openDrama('+id+')">'+esc(d.title)+'</div><div class="fy-desc">'+esc(description)+'</div></div><div class="fy-actions"><button aria-label="Open details" onclick="event.stopPropagation();openDrama('+id+')">ⓘ</button><small>Details</small><button aria-label="Like" onclick="event.stopPropagation();feedLike('+id+',this)">'+(likes.includes(d.id)?"♥":"♡")+'</button><small>Like</small><button aria-label="Save" onclick="event.stopPropagation();feedSave('+id+',this)">'+(saved.includes(d.id)?"✓":"＋")+'</button><small>Save</small><button aria-label="Share" onclick="event.stopPropagation();feedShare('+id+')">↗</button><small>Share</small></div></article>';
 }
@@ -223,7 +224,7 @@ function pauseFeedCard(card){const frame=card.querySelector("iframe.fy-media");i
 function observeForYou(){
  if(forYouObserver)forYouObserver.disconnect();
  const root=$("forYouList");if(!root)return;
- forYouObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{const card=entry.target;if(entry.isIntersecting&&entry.intersectionRatio>=.65){root.querySelectorAll(".fy-card").forEach(other=>{if(other!==card)pauseFeedCard(other)});const frame=card.querySelector("iframe.fy-media[data-src]");if(frame&&!frame.src)frame.src=frame.dataset.src;const video=card.querySelector("video.fy-media");if(video)video.play().catch(()=>{});const play=card.querySelector(".fy-play");if(play)play.hidden=true;}else pauseFeedCard(card);});},{root,threshold:[0,.65,1]});
+ forYouObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{const card=entry.target;if(entry.isIntersecting&&entry.intersectionRatio>=.65){root.querySelectorAll(".fy-card").forEach(other=>{if(other!==card)pauseFeedCard(other)});const frame=card.querySelector("iframe.fy-media[data-src]");if(frame&&!frame.src)frame.src=frame.dataset.src;const video=card.querySelector("video.fy-media");if(video)video.play().catch(()=>{});}else pauseFeedCard(card);});},{root,threshold:[0,.65,1]});
  root.querySelectorAll(".fy-card").forEach(card=>forYouObserver.observe(card));
 }
 function playFeedVideo(id,button){
