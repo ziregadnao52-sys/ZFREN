@@ -180,8 +180,14 @@ function recheckPreviouslyOpenedProviders(){Object.keys(providerChecks).forEach(
 function toggleDetailMore(button){const description=button.closest(".detail-video-info").querySelector(".detail-description");if(description)description.hidden=!description.hidden;}
 function openDrama(id){
  const found=findCatalogDrama(id);if(!found){alert("This drama is not currently available in the verified catalog.");return;}current=found;
- const ep=Array.isArray(current.episodes)?current.episodes.find(x=>x&&x.verifiedPlayable===true&&validEpisode(x)):null;
+ let ep=Array.isArray(current.episodes)?current.episodes.find(x=>x&&x.verifiedPlayable===true&&validEpisode(x)):null;
  const officialRaw=current.officialUrl||current.sourceUrl||current.sourceLink||current.playbackUrl||(Array.isArray(current.episodes)&&current.episodes[0]?(current.episodes[0].officialUrl||current.episodes[0].playbackUrl):"");const official=validHttpsUrl(officialRaw)?esc(officialRaw):"";
+ /* Attempt official YouTube embedding for bundled public-source titles. Actual playback
+    still depends on YouTube and the uploader's embed settings. */
+ if(!ep&&validHttpsUrl(officialRaw)){
+  const videoId=youtubeId(officialRaw);
+  if(/^[A-Za-z0-9_-]{11}$/.test(videoId))ep={number:1,playbackUrl:"https://www.youtube.com/embed/"+encodeURIComponent(videoId)+"?autoplay=0&controls=1&playsinline=1&fs=1&rel=0",officialUrl:officialRaw,playbackType:"iframe",embedAllowed:true,verifiedPlayable:false};
+ }
  const poster=current.posterUrl||posterArtwork(current.title,current.genre);
  let player='';
  if(ep&&ep.playbackType==="iframe"&&ep.embedAllowed===true){
