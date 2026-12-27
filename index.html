@@ -204,13 +204,24 @@ function observeForYou(){
 function feedLike(id,btn){likes=likes.includes(id)?likes.filter(x=>x!==id):[...likes,id];localStorage.zf_likes=JSON.stringify(likes);btn.textContent=likes.includes(id)?"♥":"♡";}
 function feedSave(id,btn){saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];localStorage.zf_saved=JSON.stringify(saved);btn.textContent=saved.includes(id)?"✓":"＋";}
 function feedShare(id){const d=findCatalogDrama(id);if(!d)return;const url=d.officialUrl||location.href;if(navigator.share)navigator.share({title:d.title,url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>alert("Official link copied."));}
+let forYouPicks=[],forYouIndex=0;
+function appendForYouBatch(){
+ const root=$("forYouList");if(!root||forYouIndex>=forYouPicks.length)return;
+ const batch=forYouPicks.slice(forYouIndex,forYouIndex+5);forYouIndex+=batch.length;
+ const marker=root.querySelector(".fy-more");if(marker)marker.remove();
+ root.insertAdjacentHTML("beforeend",batch.map(feedCard).join(""));
+ if(forYouObserver)root.querySelectorAll(".fy-card:not([data-observed])").forEach(card=>{card.dataset.observed="1";forYouObserver.observe(card);});
+ if(forYouIndex<forYouPicks.length)root.insertAdjacentHTML("beforeend",'<div class="fy-more">Scroll to load more dramas…</div>');
+ else root.insertAdjacentHTML("beforeend",'<div class="fy-more">End of currently verified playable catalog.</div>');
+}
 function renderForYou(){
- const list=allProviderDramas();
- const watched=list.filter(d=>history.includes(d.id)||likes.includes(d.id));
- const genres=watched.map(d=>d.genre);
- const picks=list.slice().sort((a,b)=>genres.filter(g=>g===b.genre).length-genres.filter(g=>g===a.genre).length);
- $("forYouList").innerHTML=picks.length?picks.map(feedCard).join("")+'<div class="fy-more">You have reached the end of the currently connected catalog. More dramas appear when permitted titles are added.</div>':'<div class="empty">No short dramas are connected yet. Add verified, permitted full-movie links to start the feed.</div>';
- observeForYou();
+ const list=allProviderDramas(),watched=list.filter(d=>history.includes(d.id)||likes.includes(d.id)),genres=watched.map(d=>d.genre);
+ forYouPicks=list.slice().sort((a,b)=>genres.filter(g=>g===b.genre).length-genres.filter(g=>g===a.genre).length);
+ forYouIndex=0;
+ const root=$("forYouList");root.innerHTML="";
+ if(!forYouPicks.length){root.innerHTML='<div class="empty">No verified playable short dramas are connected yet. Unverified videos are hidden.</div>';return;}
+ appendForYouBatch();observeForYou();
+ if(!root.dataset.loadMoreBound){root.dataset.loadMoreBound="1";root.addEventListener("scroll",()=>{if(root.scrollTop+root.clientHeight>=root.scrollHeight-500&&forYouIndex<forYouPicks.length)appendForYouBatch();},{passive:true});}
 }
 function renderUploads(){$("uploadedList").innerHTML=uploaded.length?uploaded.map((v,i)=>'<article class="card" onclick="playUploaded('+i+')"><div class="poster"><span>'+esc(v.title)+'</span></div><h3>'+esc(v.title)+'</h3><div class="meta">Episode '+v.episode+' · '+esc(v.genre)+'</div></article>').join(""):'<div class="empty">No local uploads in this session.</div>'}
 $("linkImportForm").addEventListener("submit",addLinkedDrama);
