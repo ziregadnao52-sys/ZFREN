@@ -50,7 +50,7 @@ function validEpisode(ep){
  return false;
 }
 function providerCatalog(p){return dramaCatalog.filter(d=>d.source===p);}
-function allProviderDramas(){return dramaCatalog.filter(d=>d.verifiedPlayable===true&&Array.isArray(d.episodes)&&d.episodes.some(validEpisode));}
+function allProviderDramas(){return dramaCatalog.filter(d=>d.verifiedPlayable===true&&d.playbackTestStatus==="passed"&&d.playbackType==="iframe"&&Array.isArray(d.episodes)&&d.episodes.some(validEpisode));}
 async function loadProviderCatalog(p){return false;}
 function findCatalogDrama(id){return allProviderDramas().find(d=>String(d.id)===String(id));}
 function youtubeId(url){try{const u=new URL(url),host=u.hostname.toLowerCase();if(host==="youtu.be")return u.pathname.split("/").filter(Boolean)[0]||"";if(["youtube.com","www.youtube.com","m.youtube.com","youtube-nocookie.com","www.youtube-nocookie.com"].includes(host)){const v=u.searchParams.get("v");if(v)return v;const p=u.pathname.split("/").filter(Boolean);if(["embed","shorts","live","v"].includes(p[0]))return p[1]||"";}}catch{}return "";}
@@ -59,8 +59,8 @@ function addLinkedDrama(e){
  if(!/^[A-Za-z0-9_-]{11}$/.test(id)){alert("Enter a valid YouTube video URL.");return;}
  if(dramaCatalog.some(d=>d.id===id)){alert("This video is already in your catalog.");return;}
  const embed=$("linkEmbed").checked,verified=$("linkVerified").checked,officialUrl="https://www.youtube.com/watch?v="+id;
- if(!verified){alert("Test the video first and confirm that it plays either inside Z FRIEND or on its official source.");return;}
- const item=normalizeDrama({id,title,officialUrl,posterUrl:$("linkPoster").value.trim()||"https://i.ytimg.com/vi/"+id+"/hqdefault.jpg",genre:$("linkGenre").value.trim(),description:$("linkDescription").value.trim(),duration:$("linkDuration").value.trim()||"Duration unavailable",views:"Views unavailable",uploadedAt:"Added to catalog",playbackUrl:embed?"https://www.youtube-nocookie.com/embed/"+id:officialUrl,embedAllowed:embed,verifiedPlayable:true});
+ if(!embed||!verified){alert("Only add a video after confirming that it plays inside Z FRIEND. External-only playback is not counted as verified in-app playback.");return;}
+ const item=normalizeDrama({id,title,officialUrl,posterUrl:$("linkPoster").value.trim()||"https://i.ytimg.com/vi/"+id+"/hqdefault.jpg",genre:$("linkGenre").value.trim(),description:$("linkDescription").value.trim(),duration:$("linkDuration").value.trim()||"Duration unavailable",views:"Views unavailable",uploadedAt:"Added to catalog",playbackUrl:"https://www.youtube.com/embed/"+id,embedAllowed:true,verifiedPlayable:true,playbackTestStatus:"passed"});
  if(!item){alert("Could not add this video.");return;}
  dramaCatalog.unshift(item);localStorage.setItem("zf_catalog",JSON.stringify(dramaCatalog));$("linkImportForm").reset();renderCatalog();renderHome();renderForYou();renderUploads();alert("Added to Z FRIEND catalog.");
 }
@@ -249,11 +249,7 @@ function setBrightness(v){const brightness="brightness("+Math.max(50,Math.min(12
 function setCardSize(v){document.documentElement.dataset.cardSize=v;localStorage.zf_cardSize=v}
 function clearLocal(){if(!confirm("Clear saved titles, likes, watch history and comments on this device?"))return;["zf_saved","zf_likes","zf_mylist","zf_history","zf_comments"].forEach(k=>localStorage.removeItem(k));saved=[];likes=[];myList=[];history=[];comments={};renderHome();renderSaved();alert("Local app data cleared.")}
 (function restore(){let lang=localStorage.zf_language||"auto";$("languageSelect").value=lang;$("darkModeToggle").checked=localStorage.zf_dark!=="0";setDarkMode($("darkModeToggle").checked);$("brightnessControl").value=localStorage.zf_brightness||"100";setBrightness($("brightnessControl").value);$("posterQuality").value=localStorage.zf_quality||"Standard";$("cardSize").value=localStorage.zf_cardSize||"comfortable";setCardSize($("cardSize").value)})();
-dramaCatalog=load("zf_catalog",[]).map(normalizeDrama).filter(Boolean);
-// Curated official-source import: live playback was confirmed on the rights-holder's licensed YouTube channel.
-// Embedding was not conclusively verified, so use the official-source fallback instead of claiming in-app embed support.
-// No titles are preloaded. Add a title only after an actual successful playback test.
-dramaCatalog=[];
+dramaCatalog=load("zf_catalog",[]).map(normalizeDrama).filter(d=>d&&d.playbackTestStatus==="passed"&&d.playbackType==="iframe"&&d.embedAllowed===true);
 localStorage.setItem("zf_catalog",JSON.stringify(dramaCatalog));
 renderFilters();renderCatalog();renderHome();renderForYou();renderUploads();loadDramaCatalog().then(()=>{renderCatalog();renderHome();renderForYou();});
 </script></body></html>
