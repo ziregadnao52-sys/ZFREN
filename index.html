@@ -54,8 +54,20 @@ const dramas=[
 {id:"a8",title:"Golden Hour Cafe",source:"Narto Drama",kind:"Series",genre:"Romance",mood:"Feel-good",desc:"The regulars at a small cafe help one another through life's changes.",episodes:18,poster:"Stories served warm",tag:"New"}
 ];
 const providerCatalogs=Object.fromEntries(providers.map(p=>[p,[]]));
+// Public catalog metadata checked against provider-owned listing pages. These records do not include playable stream URLs.
+providerCatalogs["DramaWave"].push(
+ {id:"dramawave-ignis",title:"Ignis",source:"DramaWave",kind:"Short Drama",genre:"Fantasy",mood:"Adventure",description:"A fantasy series listed on DramaWave's public catalog page.",episodeCount:53,tag:"Trending",catalogUrl:"https://m.mydramawave.com/p/drama-coming-soon?app=1&series_id=9qJmhGdwAp"}
+);
+providerCatalogs["ShortMax"].push(
+ {id:"shortmax-farmer-archmage",title:"My Farmer Dad Is Secretly an Archmage",source:"ShortMax",kind:"Short Drama",genre:"Fantasy",mood:"Adventure",description:"A fantasy series listed on ShortMax's official website.",episodeCount:56,tag:"Trending",catalogUrl:"https://website.shorttv.live/drama/my-farmer-dad-is-secretly-an-archmage-14614"}
+);
+providerCatalogs["DramaBox"].push(
+ {id:"dramabox-lazy-dragonling",title:"The Lazy Dragonling and Her Ancient Dragon Guardian",source:"DramaBox",kind:"Short Drama",genre:"Fantasy",mood:"Feel-good",description:"A fantasy and family series listed on DramaBox's official website.",episodeCount:50,tag:"Trending",catalogUrl:"https://www.dramabox.com/drama/42000039680/The-Lazy-Dragonling-and-Her-Ancient-Dragon-Guardian"},
+ {id:"dramabox-magical-campus",title:"The Magical Campus Sweetheart",source:"DramaBox",kind:"Short Drama",genre:"Fantasy",mood:"Uplifting",description:"A fantasy series listed on DramaBox's official website.",episodeCount:50,tag:"New",catalogUrl:"https://www.dramabox.com/drama/42000039006/The-Magical-Campus-Sweetheart"},
+ {id:"dramabox-grand-duke-daughter",title:"The World Calls Her a Demon, but the Grand Duke Calls Her Daughter",source:"DramaBox",kind:"Short Drama",genre:"Fantasy",mood:"Feel-good",description:"A family fantasy series listed on DramaBox's official website.",episodeCount:51,tag:"New",catalogUrl:"https://www.dramabox.com/drama/42000039002/The-World-Calls-Her-a-Demon-but-the-Grand-Duke-Calls-Her-Daughter"}
+);
 const providerFeedEndpoints=Object.fromEntries(providers.map(p=>[p,""]));
-const providerCatalogMeta=Object.fromEntries(providers.map(p=>[p,{loaded:false,live:"Live Status Unknown",logoUrl:"",officialDestination:providerLinks[p]||"",playbackType:"Not detected",lastChecked:null,error:"Catalog not available yet."}]));
+const providerCatalogMeta=Object.fromEntries(providers.map(p=>[p,{loaded:true,live:"Live Status Unknown",logoUrl:"",officialDestination:providerLinks[p]||"",playbackType:"Official provider page",lastChecked:null,error:"Static public catalog metadata; authorized playback feed not connected."}]));
 function validHttpsUrl(value){try{return new URL(value).protocol==="https:";}catch{return false;}}
 function validEpisode(ep){
  if(!ep||!ep.playbackUrl||!validHttpsUrl(ep.playbackUrl))return false;
@@ -75,13 +87,14 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function toggleMenu(){$("topMenu").hidden=!$("topMenu").hidden}
 function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));$("topMenu").hidden=true;if(id==="home")renderHome();if(id==="saved")renderSaved();if(id==="foryou")renderForYou();if(id==="sources")renderSources();if(id==="upload")renderUploads();window.scrollTo({top:0,behavior:"smooth"})}
 function card(d){
- return '<article class="card drama-card"><div class="poster no-poster"><span class="no-poster-label">No Poster</span></div><div class="card-labels"><span class="pill">Demo</span><span class="pill">Short Drama</span></div><h3>'+esc(d.title)+'</h3><div class="meta">'+esc(d.genre)+'</div><span class="pill">Source: '+esc(d.source)+'</span></article>';
+ return '<article class="card drama-card" tabindex="0" role="button" onclick="openDrama('+JSON.stringify(String(d.id))+')" onkeydown="if(event.key===\'Enter\')openDrama('+JSON.stringify(String(d.id))+')"><div class="poster no-poster"><span class="no-poster-label">No Poster</span></div><div class="card-labels"><span class="pill">Demo</span><span class="pill">Short Drama</span></div><h3>'+esc(d.title)+'</h3><div class="meta">'+esc(d.genre||"Genre unavailable")+'</div><span class="pill">Source: '+esc(d.source)+'</span></article>';
 }
 function renderHome(){
- $("homeTrending").innerHTML=dramas.filter(d=>d.tag==="Trending").map(card).join("");
- $("homeNew").innerHTML=dramas.filter(d=>d.tag==="New").map(card).join("");
- $("homeSeries").innerHTML=dramas.filter(d=>d.kind==="Series").map(card).join("");
- $("continueList").innerHTML=history.length?dramas.filter(d=>history.includes(d.id)).map(card).join(""):'<div class="empty">Your recently watched dramas will appear here.</div>';
+ const list=allProviderDramas();
+ $("homeTrending").innerHTML=list.filter(d=>d.tag==="Trending").map(card).join("")||'<div class="empty">No trending titles are available yet.</div>';
+ $("homeNew").innerHTML=list.filter(d=>d.tag==="New").map(card).join("")||'<div class="empty">No new releases are available yet.</div>';
+ $("homeSeries").innerHTML=list.filter(d=>d.kind==="Series").map(card).join("");
+ $("continueList").innerHTML=history.length?list.filter(d=>history.includes(d.id)).map(card).join(""):'<div class="empty">Your recently watched dramas will appear here.</div>';
 }
 function initSourceSelect(){$("discoverSource").innerHTML='<option value="">Select a source…</option><option>All Sources</option>'+providers.map(p=>'<option>'+esc(p)+'</option>').join("")}
 function setSource(v){
@@ -106,12 +119,19 @@ function catalogCard(d){
  return '<article class="card drama-card" tabindex="0" role="button" onclick="openDrama('+JSON.stringify(String(d.id))+')"><div class="poster">'+image+'<span><small>PROVIDER CATALOG</small>'+esc(d.title)+'</span></div><h3>'+esc(d.title)+'</h3><div class="meta">'+esc(d.genre||"Genre unavailable")+' · '+(count?count+" episodes":"Episode count unavailable")+'</div><span class="pill">'+esc(d.source)+'</span></article>';
 }
 function renderCatalog(){
- const selected=sourceChoice;
- $("searchNote").textContent=!selected?"Select a source first.":selected==="All Sources"?"All Sources · 0 catalog title(s).":selected+" · 0 catalog title(s).";
- const q=($("query").value||"").trim();
- const message=q&&selected?"No results found. Providers have no available catalog yet.":selected==="All Sources"?"No provider catalogs are available yet.":selected?"No catalog available for this provider yet.":"Choose a provider or All Sources to view its catalog.";
- $("catalog").innerHTML=selected?'<div class="empty">'+esc(message)+'</div>':'<div class="empty">Choose a provider or All Sources to view its catalog.</div>';
- $("recommendedEpisodes").innerHTML='<div class="empty">No provider catalogs are available yet.</div>';
+ const q=($("query").value||"").toLowerCase().trim();
+ let list=!sourceChoice?[]:(sourceChoice==="All Sources"?allProviderDramas():providerCatalog(sourceChoice));
+ if(q)list=list.filter(d=>[d.title,d.genre,d.description].some(v=>String(v||"").toLowerCase().includes(q)));
+ if(filter==="Trending")list=list.filter(d=>d.tag==="Trending");
+ else if(filter==="Latest")list=list.filter(d=>d.tag==="New");
+ else if(filter==="Short Drama"||filter==="Series")list=list.filter(d=>d.kind===filter);
+ else if(filter.startsWith("Genre: "))list=list.filter(d=>d.genre===filter.slice(7));
+ else if(filter.startsWith("Mood: "))list=list.filter(d=>d.mood===filter.slice(6));
+ const count=list.length;
+ $("searchNote").textContent=!sourceChoice?"Select a source first.":(sourceChoice==="All Sources"?"All Sources":sourceChoice)+" · "+count+" catalog title(s).";
+ const emptyMessage=q?"No results found.":sourceChoice==="All Sources"?"No provider catalogs are available yet.":"No catalog available for this provider yet.";
+ $("catalog").innerHTML=!sourceChoice?'<div class="empty">Choose a provider or All Sources to view its catalog.</div>':count?list.map(catalogCard).join(""):'<div class="empty">'+esc(emptyMessage)+'</div>';
+ $("recommendedEpisodes").innerHTML='<div class="empty">Episodes open on the official provider page. No embedded playback feed is connected.</div>';
 }
 const providerChecks=load("zf_provider_checks",{});
 const verificationSteps=["Checking provider…","Verifying official website…","Checking live status…","Detecting playback type…","Loading drama catalog…","Checking connection authorization…"];
