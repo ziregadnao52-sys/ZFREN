@@ -118,6 +118,25 @@ function openDrama(id){
  $("detailBody").innerHTML='<div class="detail-poster">'+(current.posterUrl?'<img class="poster-image" src="'+esc(current.posterUrl)+'" alt="'+esc(current.title)+'">':'')+esc(current.title)+'</div><h1>'+esc(current.title)+'</h1><span class="pill">'+esc(current.source)+'</span><p class="muted">'+esc(current.kind||"Drama")+' · '+esc(current.genre||"Genre unavailable")+' · '+eps.length+' episodes</p><p>'+esc(current.description||"")+'</p><h2>Episodes</h2>'+list+'<h2>Up Next</h2><div class="grid">'+allProviderDramas().filter(d=>String(d.id)!==String(current.id)).slice(0,3).map(catalogCard).join("")+'</div>';
  showPage("detail");
 }
+function mountVideoPlayer(url,title){
+ const box=$("playerBox");
+ box.innerHTML="";
+ let parsed;
+ try{parsed=new URL(url,location.href)}catch{box.innerHTML='<div><b>Unavailable</b><p class="muted">Invalid video address.</p></div>';return false;}
+ if(!["http:","https:","blob:"].includes(parsed.protocol)){box.innerHTML='<div><b>Unavailable</b><p class="muted">Unsupported video address.</p></div>';return false;}
+ const video=document.createElement("video");
+ video.controls=true;video.playsInline=true;video.preload="metadata";
+ video.setAttribute("aria-label",title||"Video player");
+ video.style.cssText="width:100%;height:100%;max-height:70vh;object-fit:contain;background:#000";
+ video.src=parsed.href;
+ const status=document.createElement("p");status.className="muted";status.textContent="Loading video…";
+ box.append(video,status);
+ video.addEventListener("loadedmetadata",()=>{status.textContent="Ready to play.";});
+ video.addEventListener("canplay",()=>{status.textContent="";});
+ video.addEventListener("error",()=>{status.textContent="This video could not be played. The source may be unavailable, blocked, or unsupported by this browser.";});
+ return true;
+}
+
 function openEpisode(index){
  const eps=Array.isArray(current.episodes)?current.episodes:[];
  const ep=typeof index==="number"?eps[index]:eps.find(x=>String(x.number)===String(index));
@@ -129,7 +148,7 @@ function openEpisode(index){
  }else if(ep.playbackType==="iframe"&&ep.embedAllowed===true){
   $("playerBox").innerHTML='<iframe title="Authorized episode player" src="'+esc(ep.playbackUrl)+'" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0"></iframe>';
  }else if(ep.playbackType==="video"){
-  $("playerBox").innerHTML='<video controls playsinline preload="metadata" src="'+esc(ep.playbackUrl)+'"></video>';
+  mountVideoPlayer(ep.playbackUrl,current.title+" Episode "+episode);
  }else{
   $("playerBox").innerHTML='<div><b>Unavailable</b><p class="muted">A verified playback method is not configured.</p></div>';
  }
@@ -149,7 +168,7 @@ function renderSaved(){let tabs=["Saved","Liked Videos","Watch History","My List
 function renderForYou(){let watched=dramas.filter(d=>history.includes(d.id)||likes.includes(d.id));let genres=watched.map(d=>d.genre);let picks=dramas.filter(d=>!watched.includes(d)).sort((a,b)=>genres.filter(g=>g===b.genre).length-genres.filter(g=>g===a.genre).length);$("forYouList").innerHTML=picks.map(card).join("")||'<div class="empty">Explore more dramas to build your recommendations.</div>'}
 function renderUploads(){$("uploadedList").innerHTML=uploaded.length?uploaded.map((v,i)=>'<article class="card" onclick="playUploaded('+i+')"><div class="poster"><span>'+esc(v.title)+'</span></div><h3>'+esc(v.title)+'</h3><div class="meta">Episode '+v.episode+' · '+esc(v.genre)+'</div></article>').join(""):'<div class="empty">No local uploads in this session.</div>'}
 $("uploadForm").addEventListener("submit",e=>{e.preventDefault();let file=$("uploadFile").files[0];if(!file||!file.type.startsWith("video/"))return alert("Choose a valid video file.");if(!$("uploadRights").checked)return alert("Confirm that you have permission to share this video.");let poster=$("uploadPoster").files[0];uploaded.unshift({title:$("uploadTitle").value,genre:$("uploadGenre").value,episode:$("uploadEpisode").value,source:$("uploadSource").value,description:$("uploadDescription").value,url:URL.createObjectURL(file),poster:poster?URL.createObjectURL(poster):"",time:new Date().toLocaleString()});e.target.reset();renderUploads();alert("Added as a local preview only. It has not been uploaded to a server.")});
-function playUploaded(i){let v=uploaded[i];$("playerBox").innerHTML='<video controls playsinline src="'+v.url+'"></video>';$("playerInfo").innerHTML='<h2>'+esc(v.title)+' · Episode '+v.episode+'</h2><div class="meta">Source: '+esc(v.source)+' · '+esc(v.time)+'</div><p>'+esc(v.description)+'</p>';current={id:"upload"+i,title:v.title,source:v.source};$("upNext").innerHTML="";renderComments();showPage("player")}
+function playUploaded(i){let v=uploaded[i];mountVideoPlayer(v.url,v.title);$("playerInfo").innerHTML='<h2>'+esc(v.title)+' · Episode '+v.episode+'</h2><div class="meta">Source: '+esc(v.source)+' · '+esc(v.time)+'</div><p>'+esc(v.description)+'</p>';current={id:"upload"+i,title:v.title,source:v.source};$("upNext").innerHTML="";renderComments();showPage("player")}
 function setLanguage(v){localStorage.zf_language=v;document.documentElement.lang=v==="Tagalog"?"fil":v==="auto"?(navigator.language||"en").slice(0,2):v.slice(0,2).toLowerCase();$("languageNote").textContent=v==="Tagalog"?"Ang ilang pangunahing label ay maaaring isalin; ang ibang detalye ay maaaring manatiling English.":"English is the default interface. Full translations for all listed languages are not bundled yet."}
 function setDarkMode(on){document.body.classList.toggle("light",!on);localStorage.zf_dark=on?"1":"0"}
 function setBrightness(v){const brightness="brightness("+Math.max(50,Math.min(120,Number(v)||100))+"%)";document.body.style.removeProperty("filter");document.querySelectorAll("header,main").forEach(el=>el.style.filter=brightness);localStorage.zf_brightness=v}
