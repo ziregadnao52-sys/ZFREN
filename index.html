@@ -192,7 +192,7 @@ function openDrama(id){
  let player='';
  if(ep&&ep.playbackType==="iframe"&&ep.embedAllowed===true){
   let src=ep.playbackUrl;try{const u=new URL(src);if(["youtube.com","www.youtube.com","m.youtube.com","youtu.be","www.youtube-nocookie.com","youtube-nocookie.com"].includes(u.hostname)){const vid=youtubeId(u.href);if(/^[A-Za-z0-9_-]{11}$/.test(vid))src="https://www.youtube.com/embed/"+encodeURIComponent(vid)+"?autoplay=0&controls=1&playsinline=1&fs=1&rel=0&origin="+encodeURIComponent(location.origin);}}catch{}
-  player='<div class="detail-inline-player"><iframe title="'+esc(current.title)+' video player" src="'+esc(src)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+  if(src.includes("youtube.com/embed/")&&!src.includes("enablejsapi=1"))src+=(src.includes("?")?"&":"?")+"enablejsapi=1&origin="+encodeURIComponent(location.origin);player='<div class="detail-inline-player"><iframe data-youtube-player="1" data-official-url="'+official+'" title="'+esc(current.title)+' video player" src="'+esc(src)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
  }else if(ep&&ep.playbackType==="video"){
   player='<div class="detail-inline-player"><video src="'+esc(ep.playbackUrl)+'" controls playsinline preload="metadata"></video></div>';
  }else{
@@ -212,6 +212,7 @@ function openDrama(id){
  '<p class="muted detail-description" hidden>'+esc(current.description||"No additional details.")+'</p></div>'+
  '<section class="catalog-comments detail-comments"><h2>Comments · '+dc.length+'</h2><form onsubmit="catalogComment(event,'+idKey+')"><input aria-label="Add a comment" maxlength="500" placeholder="Add a comment…" required><button type="submit">Comment</button></form><div class="catalog-comment-list">'+(dc.slice(-10).reverse().map(t=>'<p class="comment"><b>Guest</b><span>'+esc(t)+'</span></p>').join("")||'<p class="muted">No comments yet.</p>')+'</div></section>'+
  '<div class="section-head"><h2>Related short dramas</h2></div><div class="grid">'+(related.map(catalogCard).join("")||'<div class="empty">No related dramas are available yet.</div>')+'</div>';
+ const detailFrame=$("detailBody").querySelector("iframe[data-youtube-player]");if(detailFrame)attachYouTubePlayer(detailFrame,null,false);
  history=[current.id,...history.filter(x=>x!==current.id)].slice(0,30);localStorage.zf_history=JSON.stringify(history);
  showPage("detail");
 }
@@ -281,17 +282,75 @@ function feedEmbedUrl(d){
 function feedCard(d){
  const ep=Array.isArray(d.episodes)?d.episodes.find(x=>x&&x.playbackUrl):null,embed=feedEmbedUrl(d),source=d.source||"Official source",poster=d.posterUrl||("https://i.ytimg.com/vi/"+(youtubeId(d.officialUrl)||"")+"/hqdefault.jpg");
  const posterMarkup='<img class="fy-poster" src="'+esc(poster)+'" alt="'+esc(d.title)+' poster" loading="lazy">';
- const media=embed?'<div class="fy-stage">'+posterMarkup+'<iframe class="fy-media" data-src="'+esc(embed)+'" title="'+esc(d.title)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>':(ep&&ep.playbackType==="video"&&validEpisode(ep)?'<div class="fy-stage">'+posterMarkup+'<video class="fy-media" src="'+esc(ep.playbackUrl)+'" controls playsinline preload="metadata"></video></div>':'<div class="fy-stage">'+posterMarkup+'<div class="fy-media" style="display:grid;place-items:center;color:#d8b45b"><div style="text-align:center;padding:24px"><div style="font-size:42px">▶</div><b>In-app video unavailable</b></div></div></div>');
+ const media=embed?'<div class="fy-stage">'+posterMarkup+'<iframe class="fy-media" data-youtube-player="1" data-official-url="'+esc(d.officialUrl||"")+'" data-src="'+esc(embed)+'" title="'+esc(d.title)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>':(ep&&ep.playbackType==="video"&&validEpisode(ep)?'<div class="fy-stage">'+posterMarkup+'<video class="fy-media" src="'+esc(ep.playbackUrl)+'" controls playsinline preload="metadata"></video></div>':'<div class="fy-stage">'+posterMarkup+'<div class="fy-media" style="display:grid;place-items:center;color:#d8b45b"><div style="text-align:center;padding:24px"><div style="font-size:42px">▶</div><b>In-app video unavailable</b></div></div></div>');
  const description=String(d.description||"Full movie short drama").slice(0,180),id=JSON.stringify(String(d.id));
  return '<article class="fy-card" data-drama-id="'+esc(d.id)+'">'+media+'<div class="fy-overlay"><div class="fy-source">'+esc(source)+' · '+esc(d.genre||"Short Drama")+' · '+esc(d.duration||"Duration unavailable")+'</div><div class="fy-title" onclick="openDrama('+id+')">'+esc(d.title)+'</div><div class="fy-desc">'+esc(description)+'</div></div><div class="fy-actions"><button class="fy-control" aria-label="Play video" title="Play or pause" data-state="paused" onclick="event.stopPropagation();feedTogglePlayback('+id+',this)">▶</button><small>Play</small><button aria-label="Like" onclick="event.stopPropagation();feedLike('+id+',this)">'+(likes.includes(d.id)?"♥":"♡")+'</button><small>Like</small><button aria-label="Comment" onclick="event.stopPropagation();openDrama('+id+')">▤</button><small>Comment</small><button aria-label="Share" onclick="event.stopPropagation();feedShare('+id+')">↗</button><small>Share</small><button aria-label="Save" onclick="event.stopPropagation();feedSave('+id+',this)">'+(saved.includes(d.id)?"✓":"＋")+'</button><small>Save</small><button aria-label="Profile" onclick="event.stopPropagation();openCreator('+JSON.stringify(String(d.source||"Creator"))+')">●</button><small>Profile</small></div></article>';
 }
+let youtubeApiPromise=null;
+const youtubePlayers=new WeakMap();
+function ensureYouTubeApi(){
+ if(window.YT&&window.YT.Player)return Promise.resolve(window.YT);
+ if(youtubeApiPromise)return youtubeApiPromise;
+ youtubeApiPromise=new Promise((resolve,reject)=>{
+  const previous=window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady=()=>{if(typeof previous==="function")previous();if(window.YT&&window.YT.Player)resolve(window.YT);else reject(new Error("YouTube player API unavailable"));};
+  if(!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')){
+   const script=document.createElement("script");script.src="https://www.youtube.com/iframe_api";script.onerror=()=>reject(new Error("Could not load YouTube player API"));document.head.appendChild(script);
+  }
+ });
+ return youtubeApiPromise;
+}
+function showYouTubeEmbedError(frame,card){
+ if(card){
+  let note=card.querySelector(".fy-player-error");
+  if(!note){note=document.createElement("a");note.className="fy-player-error";note.target="_blank";note.rel="noopener noreferrer";note.textContent="This video cannot play inside Z FRIEND. Open official video";card.querySelector(".fy-stage")?.appendChild(note);}
+  note.href=frame.dataset.officialUrl||"#";note.hidden=!frame.dataset.officialUrl;
+ }else{
+  const parent=frame.closest(".detail-inline-player");
+  if(parent&&!parent.querySelector(".player-error")){const note=document.createElement("p");note.className="player-error muted";note.textContent="This video cannot be embedded here. Use the official source link below.";parent.appendChild(note);}
+ }
+}
+function attachYouTubePlayer(frame,card,autoplay){
+ if(!frame||frame.dataset.ytApiBound==="1")return Promise.resolve(youtubePlayers.get(frame)||null);
+ frame.dataset.ytApiBound="1";
+ return ensureYouTubeApi().then(YT=>{
+  if(!frame.isConnected)return null;
+  const player=new YT.Player(frame,{events:{
+   onReady:event=>{if(autoplay){try{event.target.mute();event.target.playVideo();}catch{}}},
+   onStateChange:event=>{if(card)setFeedPlaybackButton(card,event.data===YT.PlayerState.PLAYING);},
+   onError:()=>{if(card)setFeedPlaybackButton(card,false);showYouTubeEmbedError(frame,card);}
+  }});
+  youtubePlayers.set(frame,player);
+  return player;
+ }).catch(()=>{frame.dataset.ytApiBound="0";if(card)setFeedPlaybackButton(card,false);showYouTubeEmbedError(frame,card);return null;});
+}
 function setFeedPlaybackButton(card,playing){const button=card.querySelector(".fy-control");if(!button)return;button.dataset.state=playing?"playing":"paused";button.textContent=playing?"Ⅱ":"▶";button.setAttribute("aria-label",playing?"Pause video":"Play video");}
-function pauseFeedCard(card){const frame=card.querySelector("iframe.fy-media");if(frame&&frame.contentWindow&&frame.src){try{const host=new URL(frame.src).hostname;if(host.includes("youtube"))frame.contentWindow.postMessage(JSON.stringify({event:"command",func:"pauseVideo",args:[]}),"*");else if(host==="player.bilibili.com")frame.contentWindow.postMessage({command:"pause"},"*");}catch{}}const video=card.querySelector("video.fy-media");if(video)video.pause();setFeedPlaybackButton(card,false);}
-function feedTogglePlayback(id,button){const card=button.closest(".fy-card");if(!card)return;const frame=card.querySelector("iframe.fy-media"),video=card.querySelector("video.fy-media"),playing=button.dataset.state!=="paused";if(playing){if(frame&&frame.contentWindow&&frame.src){try{const host=new URL(frame.src).hostname;if(host.includes("youtube"))frame.contentWindow.postMessage(JSON.stringify({event:"command",func:"pauseVideo",args:[]}),"*");else if(host==="player.bilibili.com")frame.contentWindow.postMessage({command:"pause"},"*");}catch{}}if(video)video.pause();setFeedPlaybackButton(card,false);return;}if(frame){if(!frame.src&&frame.dataset.src)frame.src=frame.dataset.src;else if(frame.contentWindow){try{const host=new URL(frame.src).hostname;if(host.includes("youtube"))frame.contentWindow.postMessage(JSON.stringify({event:"command",func:"playVideo",args:[]}),"*");else if(host==="player.bilibili.com")frame.contentWindow.postMessage({command:"play"},"*");}catch{}}setFeedPlaybackButton(card,true);}else if(video){video.play().then(()=>setFeedPlaybackButton(card,true)).catch(()=>setFeedPlaybackButton(card,false));}}
+function pauseFeedCard(card){
+ const frame=card.querySelector("iframe.fy-media");
+ if(frame){const player=youtubePlayers.get(frame);if(player){try{player.pauseVideo();}catch{}}else if(frame.contentWindow&&frame.src){try{frame.contentWindow.postMessage(JSON.stringify({event:"command",func:"pauseVideo",args:[]}),"*");}catch{}}}
+ const video=card.querySelector("video.fy-media");if(video)video.pause();setFeedPlaybackButton(card,false);
+}
+function feedTogglePlayback(id,button){
+ const card=button.closest(".fy-card");if(!card)return;
+ const frame=card.querySelector("iframe.fy-media"),video=card.querySelector("video.fy-media"),wantsPlay=button.dataset.state==="paused";
+ if(frame){
+  if(!frame.src&&frame.dataset.src)frame.src=frame.dataset.src;
+  attachYouTubePlayer(frame,card,wantsPlay).then(player=>{if(!player)return;try{if(wantsPlay){player.unMute();player.playVideo();}else player.pauseVideo();}catch{}});
+ }else if(video){if(wantsPlay)video.play().then(()=>setFeedPlaybackButton(card,true)).catch(()=>setFeedPlaybackButton(card,false));else{video.pause();setFeedPlaybackButton(card,false);}}
+}
 function observeForYou(){
  if(forYouObserver)forYouObserver.disconnect();
  const root=$("forYouList");if(!root)return;
- forYouObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{const card=entry.target;if(entry.isIntersecting&&entry.intersectionRatio>=.65){root.querySelectorAll(".fy-card").forEach(other=>{if(other!==card)pauseFeedCard(other)});const frame=card.querySelector("iframe.fy-media[data-src]");if(frame&&!frame.src)frame.src=frame.dataset.src;const video=card.querySelector("video.fy-media");if(video)video.play().then(()=>setFeedPlaybackButton(card,true)).catch(()=>setFeedPlaybackButton(card,false));else if(frame||card.querySelector("iframe.fy-media[src]"))setFeedPlaybackButton(card,true);}else pauseFeedCard(card);});},{root,threshold:[0,.65,1]});
+ forYouObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{
+  const card=entry.target;
+  if(entry.isIntersecting&&entry.intersectionRatio>=.65){
+   root.querySelectorAll(".fy-card").forEach(other=>{if(other!==card)pauseFeedCard(other)});
+   const frame=card.querySelector("iframe.fy-media[data-src]");
+   if(frame){if(!frame.src)frame.src=frame.dataset.src;attachYouTubePlayer(frame,card,true);}
+   const video=card.querySelector("video.fy-media");
+   if(video)video.play().then(()=>setFeedPlaybackButton(card,true)).catch(()=>setFeedPlaybackButton(card,false));
+  }else pauseFeedCard(card);
+ });},{root,threshold:[0,.65,1]});
  root.querySelectorAll(".fy-card").forEach(card=>forYouObserver.observe(card));
 }
 function playFeedVideo(id,button){
