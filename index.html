@@ -12,11 +12,12 @@
 <div class="section-head"><h2>Drama sources</h2><button class="linkbtn" onclick="showPage('sources')">View all</button></div><div id="homeSources" class="grid"></div>
 <div class="section-head"><h2>Continue watching</h2></div><div id="continueList" class="grid"></div></section>
 <section id="discover" class="page"><h1>Discover</h1><input id="query" class="search" placeholder="Search dramas, genres or sources" oninput="renderCatalog()"><div id="filterChips" class="chips"></div><div id="catalog" class="grid"></div></section>
-<section id="sources" class="page"><h1>Sources</h1><p class="muted">Provider directory. Availability and playback support are shown separately.</p><div class="notice">Only official links are provided where identified. No third-party scraping, unauthorized embeds, or hosted streams. Live catalog/API availability is not connected.</div><input id="sourceQuery" class="search" placeholder="Search providers" oninput="renderSources()"><div id="sourceChips" class="chips"></div><div id="providerList" class="grid providers-grid"></div></section>
+<section id="sources" class="page"><h1>Sources</h1><p class="muted">Provider directory. Availability and playback support are shown separately.</p><div class="notice">Only official links are provided where identified. No third-party scraping, unauthorized embeds, or hosted streams. Live catalog/API availability is not connected. Provider pages show sample data only.</div><input id="sourceQuery" class="search" placeholder="Search providers" oninput="renderSources()"><div id="sourceChips" class="chips"></div><div id="providerList" class="grid providers-grid"></div></section>
+<section id="providerPage" class="page"><button class="btn secondary small back" onclick="showPage('sources')">← All providers</button><div id="providerPageBody"></div></section>
 <section id="detail" class="page"><button class="btn secondary small back" onclick="showPage('discover')">← Back</button><div id="detailBody"></div></section>
 <section id="player" class="page"><button class="btn secondary small back" onclick="showPage('detail')">← Drama details</button><div class="playerbox"><div><div class="playicon">▶</div><p id="playMessage">Built-in playback is available only when an authorized provider player is supplied.</p></div></div><div id="playerInfo"></div><div class="actions"><button onclick="toggleReaction('like',this)">♡ Like</button><button onclick="toggleReaction('dislike',this)">Dislike</button><button onclick="shareCurrent()">↗ Share</button><button onclick="saveCurrent()">＋ Save</button><button onclick="showSourceForCurrent()">More ⋯</button></div><div class="section-head"><h2>Comments <span id="commentCount" class="muted">0</span></h2></div><textarea id="commentInput" placeholder="Add a comment…"></textarea><button class="btn small" style="margin-top:8px" onclick="addComment()">Post comment</button><div id="comments"></div><div class="section-head"><h2>Up Next</h2></div><div id="upNext" class="grid"></div></section>
 <section id="saved" class="page"><h1>Saved</h1><div id="savedList" class="grid"></div></section>
-<section id="settings" class="page"><h1>Settings</h1><div class="card"><h3>Guest profile</h3><p class="muted">Saved titles, comments and watch history are stored locally in this browser.</p><h3>Integration status</h3><p class="muted">Provider APIs, authorized embedded players, account login, and cloud sync are not connected in this version.</p><button class="btn secondary small" onclick="clearLocal()">Clear local app data</button></div></section>
+<section id="settings" class="page"><h1>Settings</h1><div class="card"><h3>Guest profile</h3><p class="muted">Saved titles, comments and watch history are stored locally in this browser.</p><h3>Integration status</h3><p class="muted">Provider APIs, authorized embedded players, account login, and cloud sync are not connected in this version. Sample catalog entries are not live provider data.</p><button class="btn secondary small" onclick="clearLocal()">Clear local app data</button></div></section>
 </main>
 <nav><button class="active" data-page="home" onclick="showPage('home',this)"><span>⌂</span>Home</button><button data-page="discover" onclick="showPage('discover',this)"><span>⌕</span>Discover</button><button data-page="sources" onclick="showPage('sources',this)"><span>▦</span>Sources</button><button data-page="saved" onclick="showPage('saved',this)"><span>♡</span>Saved</button><button data-page="settings" onclick="showPage('settings',this)"><span>⚙</span>Settings</button></nav>
 <script>
@@ -78,5 +79,37 @@ function renderSaved(){document.getElementById("savedList").innerHTML=dramas.fil
 function shareCurrent(){if(navigator.share)navigator.share({title:currentDrama.title,text:"Discover "+currentDrama.title+" on Z FRIEND"});else alert("Share is not supported by this browser.")}
 function showSourceForCurrent(){let v=official[currentDrama.source];if(v)window.open(v[0],"_blank","noopener");else alert("No verified official destination is available for this source yet.")}
 function clearLocal(){if(confirm("Clear saved titles, history, comments and reactions on this device?")){["zf_saved","zf_history","zf_comments","zf_reactions"].forEach(k=>localStorage.removeItem(k));saved=[];history=[];comments={};reactions={};renderHome();renderSaved();alert("Local app data cleared.")}}
+
+let selectedProvider="";
+function providerCard(n){
+ const v=official[n],count=dramas.filter(d=>d.source===n).length;
+ const status=v?"Redirect available · API unavailable":"Unavailable · no verified destination";
+ return '<div class="card" onclick="openProvider('+JSON.stringify(n)+')"><div class="provider"><div class="logo">'+n.slice(0,2).toUpperCase()+'</div><div class="provider-info"><b>'+n+'</b><small class="'+(v?'status':'status off')+'">'+status+'</small><small>Playback: official redirect only · '+count+' sample entries</small></div></div><div class="provider-actions"><span class="meta">Open provider catalog page →</span></div></div>';
+}
+function openProvider(n){selectedProvider=n;renderProviderPage();showPage("providerPage")}
+function renderProviderPage(){
+ const v=official[selectedProvider],count=dramas.filter(d=>d.source===selectedProvider).length;
+ document.getElementById("providerPageBody").innerHTML='<div class="provider card"><div class="logo">'+selectedProvider.slice(0,2).toUpperCase()+'</div><div class="provider-info"><h1 style="margin:0">'+selectedProvider+'</h1><small class="'+(v?'status':'status off')+'">'+(v?'Official destination listed · live catalog unavailable':'Unavailable · no verified official destination')+'</small><small>Playback type: official redirect only; embedded playback not configured.</small></div></div><div class="notice">No official catalog/API connection is active. '+count+' listed item(s), if any, are sample interface data—not verified provider titles, posters, views, or episode metadata.</div>'+(v?'<p><a class="btn small" style="display:inline-block;text-decoration:none" href="'+v[0]+'" target="_blank" rel="noopener">Open official source ↗</a></p>':'<p class="muted">No official source link is currently listed.</p>')+'<h2>Search this provider</h2><input id="providerSearch" class="search" placeholder="Search title or genre" oninput="renderProviderCatalog()"><div id="providerCatalog" class="grid"></div>';
+ renderProviderCatalog();
+}
+function renderProviderCatalog(){
+ const q=(document.getElementById("providerSearch")?.value||"").toLowerCase();
+ const items=dramas.filter(d=>d.source===selectedProvider&&(d.title+" "+d.genre+" "+d.desc).toLowerCase().includes(q));
+ document.getElementById("providerCatalog").innerHTML=items.length?items.map(dramaCard).join(""):'<div class="empty">No catalog results. Live provider catalog access is unavailable.</div>';
+}
+function filterBySource(n){openProvider(n)}
+function openEpisode(n){
+ currentEpisode=n;
+ history=[currentDrama.id,...history.filter(x=>x!==currentDrama.id)].slice(0,15);
+ localStorage.zf_history=JSON.stringify(history);
+ const destination=official[currentDrama.source];
+ if(destination){
+  alert("Embedded playback is not configured or verified. Opening the provider's official destination.");
+  window.open(destination[0],"_blank","noopener");
+  return;
+ }
+ alert("Playback unavailable: no official destination or authorized embedded player is configured for this provider.");
+}
+
 setupFilters();renderCatalog();renderSources();renderHome();
 </script></body></html>
