@@ -50,7 +50,7 @@ function validEpisode(ep){
  return false;
 }
 function providerCatalog(p){return dramaCatalog.filter(d=>d.source===p);}
-function allProviderDramas(){return dramaCatalog.filter(d=>d.verifiedPlayable===true&&d.playbackTestStatus==="passed"&&d.playbackType==="iframe"&&Array.isArray(d.episodes)&&d.episodes.some(validEpisode));}
+function allProviderDramas(){return dramaCatalog.filter(d=>d.verifiedPlayable===true&&d.playbackTestStatus==="passed"&&["iframe","video","external"].includes(d.playbackType)&&Array.isArray(d.episodes)&&d.episodes.some(ep=>ep&&ep.verifiedPlayable===true&&validEpisode(ep)));}
 async function loadProviderCatalog(p){return false;}
 function featuredFeedDrama(){return {...featuredDrama,playbackUrl:featuredDrama.embedUrl,playbackType:"iframe",embedAllowed:true,verifiedPlayable:false,availabilityStatus:"Embed available; playback subject to YouTube",episodes:[{number:1,playbackUrl:featuredDrama.embedUrl,officialUrl:featuredDrama.officialUrl,playbackType:"iframe",embedAllowed:true,status:"available",verifiedPlayable:false}],kind:"Full Movie Short Drama"};}
 function findCatalogDrama(id){return allProviderDramas().find(d=>String(d.id)===String(id))||(String(id)===String(featuredDrama.id)?featuredFeedDrama():undefined);}
@@ -192,12 +192,16 @@ function shareCurrent(){if(navigator.share)navigator.share({title:current.title,
 function renderSaved(){let tabs=["Saved","Liked Videos","Watch History","My List"];$("savedTabs").innerHTML=tabs.map(t=>'<button class="chip '+(savedTab===t?"active":"")+'" onclick="savedTab=\''+t+'\';renderSaved()">'+t+'</button>').join("");let ids=savedTab==="Liked Videos"?likes:savedTab==="Watch History"?history:savedTab==="My List"?myList:saved;$("savedList").innerHTML=allProviderDramas().filter(d=>ids.includes(d.id)).map(catalogCard).join("")||'<div class="empty">Nothing here yet. Save or like a drama to see it here.</div>'}
 let forYouObserver=null;
 function feedEmbedUrl(d){
- const ep=Array.isArray(d.episodes)?d.episodes[0]:null;
- if(!ep||ep.playbackType!=="iframe"||ep.embedAllowed!==true||!ep.playbackUrl)return "";
- let u;try{u=new URL(ep.playbackUrl)}catch{return ""}
- if(["www.youtube.com","youtube.com","m.youtube.com","youtu.be","www.youtube-nocookie.com","youtube-nocookie.com"].includes(u.hostname)){
-  const id=youtubeId(u.href);if(!/^[A-Za-z0-9_-]{11}$/.test(id))return "";
-  return "https://www.youtube.com/embed/"+encodeURIComponent(id)+"?autoplay=1&mute=1&playsinline=1&controls=1&rel=0&origin="+encodeURIComponent(location.origin);
+  const ep=Array.isArray(d.episodes)?d.episodes.find(x=>x&&x.verifiedPlayable===true):null;
+  if(!ep||ep.playbackType!=="iframe"||ep.embedAllowed!==true||!ep.playbackUrl)return "";
+  let u;try{u=new URL(ep.playbackUrl)}catch{return ""}
+  const host=u.hostname.toLowerCase();
+  if(["www.youtube.com","youtube.com","m.youtube.com","youtu.be","www.youtube-nocookie.com","youtube-nocookie.com"].includes(host)){
+   const id=youtubeId(u.href);if(!/^[A-Za-z0-9_-]{11}$/.test(id))return "";
+   return "https://www.youtube.com/embed/"+encodeURIComponent(id)+"?autoplay=1&mute=1&playsinline=1&controls=1&rel=0&enablejsapi=1&origin="+encodeURIComponent(location.origin);
+  }
+  if(host==="player.bilibili.com"&&u.pathname==="/player.html")return u.href;
+  return "";
  }
  return ep.playbackUrl;
 }
@@ -208,10 +212,11 @@ function feedCard(d){
  const description=String(d.description||"Full movie short drama").slice(0,180),id=JSON.stringify(String(d.id));
  return '<article class="fy-card" data-drama-id="'+esc(d.id)+'">'+media+'<div class="fy-overlay"><div class="fy-source">'+esc(source)+' · '+esc(d.genre||"Short Drama")+' · '+esc(d.duration||"Duration unavailable")+'</div><div class="fy-title" onclick="openDrama('+id+')">'+esc(d.title)+'</div><div class="fy-desc">'+esc(description)+'</div></div><div class="fy-actions"><button aria-label="Open details" onclick="event.stopPropagation();openDrama('+id+')">ⓘ</button><small>Details</small><button aria-label="Like" onclick="event.stopPropagation();feedLike('+id+',this)">'+(likes.includes(d.id)?"♥":"♡")+'</button><small>Like</small><button aria-label="Save" onclick="event.stopPropagation();feedSave('+id+',this)">'+(saved.includes(d.id)?"✓":"＋")+'</button><small>Save</small><button aria-label="Share" onclick="event.stopPropagation();feedShare('+id+')">↗</button><small>Share</small></div></article>';
 }
+function pauseFeedCard(card){const frame=card.querySelector("iframe.fy-media");if(frame&&frame.contentWindow){try{const host=new URL(frame.src).hostname;if(host.includes("youtube"))frame.contentWindow.postMessage(JSON.stringify({event:"command",func:"pauseVideo",args:[]}),"*");else if(host==="player.bilibili.com")frame.contentWindow.postMessage({command:"pause"},"*");}catch{}}const video=card.querySelector("video.fy-media");if(video)video.pause();}
 function observeForYou(){
  if(forYouObserver)forYouObserver.disconnect();
  const root=$("forYouList");if(!root)return;
- forYouObserver=new IntersectionObserver(()=>{}, {root,threshold:[.1,.65,.9]});
+ forYouObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{const card=entry.target;if(entry.isIntersecting&&entry.intersectionRatio>=.65){root.querySelectorAll(".fy-card").forEach(other=>{if(other!==card)pauseFeedCard(other)});const frame=card.querySelector("iframe.fy-media[data-src]");if(frame&&!frame.src)frame.src=frame.dataset.src;const video=card.querySelector("video.fy-media");if(video)video.play().catch(()=>{});const play=card.querySelector(".fy-play");if(play)play.hidden=true;}else pauseFeedCard(card);});},{root,threshold:[0,.65,1]});
  root.querySelectorAll(".fy-card").forEach(card=>forYouObserver.observe(card));
 }
 function playFeedVideo(id,button){
