@@ -46,7 +46,7 @@ function validEpisode(ep){
  if(!ep||!ep.playbackUrl||!validHttpsUrl(ep.playbackUrl))return false;
  if(ep.playbackType==="iframe")return ep.embedAllowed===true;
  if(ep.playbackType==="external")return validHttpsUrl(ep.officialUrl||ep.playbackUrl);
- if(ep.playbackType==="video")return /\\.(mp4|webm|ogg)(?:$|[?#])/i.test(ep.playbackUrl);
+ if(ep.playbackType==="video")return /\.(mp4|webm|ogg)(?:$|[?#])/i.test(ep.playbackUrl);
  return false;
 }
 function providerCatalog(p){return dramaCatalog.filter(d=>d.source===p);}
@@ -238,8 +238,7 @@ function appendForYouBatch(){
  else root.insertAdjacentHTML("beforeend",'<div class="fy-more">End of currently verified playable catalog.</div>');
 }
 function renderForYou(){
- const catalog=allProviderDramas(),featured=featuredFeedDrama();
- const list=[featured,...catalog].filter((d,i,a)=>a.findIndex(x=>String(x.id)===String(d.id))===i);
+ const list=allProviderDramas();
  const watched=list.filter(d=>history.includes(d.id)||likes.includes(d.id)),genres=watched.map(d=>d.genre);
  forYouPicks=list.slice().sort((a,b)=>genres.filter(g=>g===b.genre).length-genres.filter(g=>g===a.genre).length);
  forYouIndex=0;
