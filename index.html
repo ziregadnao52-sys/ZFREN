@@ -276,8 +276,8 @@ function feedEmbedUrl(d){
  let u;try{u=new URL(candidate)}catch{return ""}
  const host=u.hostname.toLowerCase();
  const youtubeHosts=["www.youtube.com","youtube.com","m.youtube.com","youtu.be","www.youtube-nocookie.com","youtube-nocookie.com"];
- if(host==="geo.dailymotion.com"&&/^\/player\/[A-Za-z0-9_-]+\.html$/.test(u.pathname)&&/^x[a-z0-9]+$/i.test(u.searchParams.get("video")||""))return u.href;
- if((host==="dailymotion.com"||host==="www.dailymotion.com"||host==="dai.ly")&&dailymotionId(u.href))return "https://geo.dailymotion.com/player/"+DAILYMOTION_PLAYER_ID+".html?video="+encodeURIComponent(dailymotionId(u.href));
+ if(host==="geo.dailymotion.com"&&/^\/player\/[A-Za-z0-9_-]+\.html$/.test(u.pathname)&&/^x[a-z0-9]+$/i.test(u.searchParams.get("video")||""))return "https://www.dailymotion.com/embed/video/"+encodeURIComponent(u.searchParams.get("video"))+"?autoplay=1&mute=1";
+ if((host==="dailymotion.com"||host==="www.dailymotion.com"||host==="dai.ly")&&dailymotionId(u.href))return "https://www.dailymotion.com/embed/video/"+encodeURIComponent(dailymotionId(u.href))+"?autoplay=1&mute=1";
  if(youtubeHosts.includes(host)){
   const id=youtubeId(u.href);if(!/^[A-Za-z0-9_-]{11}$/.test(id))return "";
   return "https://www.youtube.com/embed/"+encodeURIComponent(id)+"?autoplay=1&mute=1&playsinline=1&controls=1&rel=0&enablejsapi=1&origin="+encodeURIComponent(location.origin);
