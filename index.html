@@ -275,7 +275,7 @@ function feedEmbedUrl(d){
  let u;try{u=new URL(candidate)}catch{return ""}
  const host=u.hostname.toLowerCase();
  const youtubeHosts=["www.youtube.com","youtube.com","m.youtube.com","youtu.be","www.youtube-nocookie.com","youtube-nocookie.com"];
- if(host==="geo.dailymotion.com"&&/^\\/player\\/[A-Za-z0-9_-]+\\.html$/.test(u.pathname)&&/^x[a-z0-9]+$/i.test(u.searchParams.get("video")||""))return u.href;
+ if(host==="geo.dailymotion.com"&&/^\/player\/[A-Za-z0-9_-]+\.html$/.test(u.pathname)&&/^x[a-z0-9]+$/i.test(u.searchParams.get("video")||""))return u.href;
  if((host==="dailymotion.com"||host==="www.dailymotion.com"||host==="dai.ly")&&dailymotionId(u.href))return "https://geo.dailymotion.com/player/"+DAILYMOTION_PLAYER_ID+".html?video="+encodeURIComponent(dailymotionId(u.href));
  if(youtubeHosts.includes(host)){
   const id=youtubeId(u.href);if(!/^[A-Za-z0-9_-]{11}$/.test(id))return "";
@@ -332,7 +332,7 @@ function attachYouTubePlayer(frame,card,autoplay){
 function setFeedPlaybackButton(card,playing){const button=card.querySelector(".fy-control");if(!button)return;button.dataset.state=playing?"playing":"paused";button.textContent=playing?"Ⅱ":"▶";button.setAttribute("aria-label",playing?"Pause video":"Play video");}
 function pauseFeedCard(card){
  const frame=card.querySelector("iframe.fy-media");
- if(frame&&!/geo\\.dailymotion\\.com/.test(frame.src||frame.dataset.src||"")){const player=youtubePlayers.get(frame);if(player){try{player.pauseVideo();}catch{}}else if(frame.contentWindow&&frame.src){try{frame.contentWindow.postMessage(JSON.stringify({event:"command",func:"pauseVideo",args:[]}),"*");}catch{}}}
+ if(frame&&!/geo\.dailymotion\.com/.test(frame.src||frame.dataset.src||"")){const player=youtubePlayers.get(frame);if(player){try{player.pauseVideo();}catch{}}else if(frame.contentWindow&&frame.src){try{frame.contentWindow.postMessage(JSON.stringify({event:"command",func:"pauseVideo",args:[]}),"*");}catch{}}}
  const video=card.querySelector("video.fy-media");if(video)video.pause();setFeedPlaybackButton(card,false);
 }
 function feedTogglePlayback(id,button){
@@ -340,7 +340,7 @@ function feedTogglePlayback(id,button){
  const frame=card.querySelector("iframe.fy-media"),video=card.querySelector("video.fy-media"),wantsPlay=button.dataset.state==="paused";
  if(frame){
   if(!frame.src&&frame.dataset.src)frame.src=frame.dataset.src;
-  if(/geo\\.dailymotion\\.com/.test(frame.src||frame.dataset.src||"")){openDrama(id);return;}
+  if(/geo\.dailymotion\.com/.test(frame.src||frame.dataset.src||"")){openDrama(id);return;}
   attachYouTubePlayer(frame,card,false).then(player=>{if(!player)return;try{if(wantsPlay){player.unMute();player.playVideo();}else player.pauseVideo();}catch{}});
  }else if(video){if(wantsPlay)video.play().then(()=>setFeedPlaybackButton(card,true)).catch(()=>setFeedPlaybackButton(card,false));else{video.pause();setFeedPlaybackButton(card,false);}}
 }
@@ -352,7 +352,7 @@ function observeForYou(){
   if(entry.isIntersecting&&entry.intersectionRatio>=.65){
    root.querySelectorAll(".fy-card").forEach(other=>{if(other!==card)pauseFeedCard(other)});
    const frame=card.querySelector("iframe.fy-media[data-src]");
-   if(frame){if(!frame.src)frame.src=frame.dataset.src;if(!/geo\\.dailymotion\\.com/.test(frame.src||frame.dataset.src||""))attachYouTubePlayer(frame,card,true);}
+   if(frame){if(!frame.src)frame.src=frame.dataset.src;if(!/geo\.dailymotion\.com/.test(frame.src||frame.dataset.src||""))attachYouTubePlayer(frame,card,true);}
    const video=card.querySelector("video.fy-media");
    if(video)video.play().then(()=>setFeedPlaybackButton(card,true)).catch(()=>setFeedPlaybackButton(card,false));
   }else pauseFeedCard(card);
