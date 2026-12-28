@@ -40,7 +40,7 @@
 <script>
 const providers=[],providerLinks={},providerResearch={},dramas=[],providerCatalogs={},providerFeedEndpoints={},providerCatalogMeta={};
 const CATALOG_FEED_URL="";
-const DAILYMOTION_PLAYER_ID="1kas4tedo361645f730";
+/* Dailymotion public embed URLs do not require an API key or a private Player ID. */
 let dramaCatalog=[];
 function normalizeDrama(item){
  if(!item||!item.id||!item.title||!item.officialUrl)return null;
@@ -76,7 +76,7 @@ function addLinkedDrama(e){
  if(dramaCatalog.some(d=>d.id===id)){alert("This video is already in your catalog.");return;}
  const embed=$("linkEmbed").checked,verified=$("linkVerified").checked,officialUrl=isDm?"https://www.dailymotion.com/video/"+dm:"https://www.youtube.com/watch?v="+yt;
  if(!embed||!verified){alert("Confirm that embedding is allowed and that playback works inside Z FRIEND before adding this video.");return;}
- const playbackUrl=isDm?"https://geo.dailymotion.com/player/"+DAILYMOTION_PLAYER_ID+".html?video="+encodeURIComponent(dm):"https://www.youtube.com/embed/"+yt;
+ const playbackUrl=isDm?"https://www.dailymotion.com/embed/video/"+encodeURIComponent(dm)+"?autoplay=0":"https://www.youtube.com/embed/"+yt;
  const item=normalizeDrama({id,title,source:isDm?"Dailymotion":"YouTube",officialUrl,posterUrl:$("linkPoster").value.trim()||(isDm?"":"https://i.ytimg.com/vi/"+yt+"/hqdefault.jpg"),genre:$("linkGenre").value.trim(),description:$("linkDescription").value.trim(),duration:$("linkDuration").value.trim()||"Duration unavailable",views:"Views unavailable",uploadedAt:"Added to catalog",playbackUrl,embedAllowed:true,verifiedPlayable:true,playbackTestStatus:"passed"});
  if(!item){alert("Could not add this video.");return;}
  dramaCatalog.unshift(item);localStorage.setItem("zf_catalog",JSON.stringify(dramaCatalog));$("linkImportForm").reset();renderCatalog();renderHome();renderForYou();renderUploads();alert("Added to Z FRIEND catalog.");
@@ -188,8 +188,9 @@ function openDrama(id){
  /* Attempt official YouTube embedding for bundled public-source titles. Actual playback
     still depends on YouTube and the uploader's embed settings. */
  if(!ep&&validHttpsUrl(officialRaw)){
-  const videoId=youtubeId(officialRaw);
+  const videoId=youtubeId(officialRaw),dmId=dailymotionId(officialRaw);
   if(/^[A-Za-z0-9_-]{11}$/.test(videoId))ep={number:1,playbackUrl:"https://www.youtube.com/embed/"+encodeURIComponent(videoId)+"?autoplay=0&controls=1&playsinline=1&fs=1&rel=0",officialUrl:officialRaw,playbackType:"iframe",embedAllowed:true,verifiedPlayable:false};
+  else if(/^x[a-z0-9]+$/i.test(dmId))ep={number:1,playbackUrl:"https://www.dailymotion.com/embed/video/"+encodeURIComponent(dmId)+"?autoplay=0",officialUrl:officialRaw,playbackType:"iframe",embedAllowed:true,verifiedPlayable:false};
  }
  const poster=current.posterUrl||posterArtwork(current.title,current.genre);
  let player='';
@@ -383,7 +384,7 @@ function appendForYouBatch(){
 }
 function renderForYou(){
  const candidates=[...bundledOfficialDramas,...dramaCatalog].filter((d,i,a)=>a.findIndex(x=>String(x.id)===String(d.id))===i);
- const list=candidates.filter(d=>youtubeId(d.officialUrl)||((Array.isArray(d.episodes)?d.episodes:[]).some(ep=>ep&&ep.playbackUrl&&((ep.playbackType==="iframe"&&ep.embedAllowed===true)||(ep.playbackType==="video"&&validEpisode(ep))))));
+ const list=candidates.filter(d=>youtubeId(d.officialUrl)||dailymotionId(d.officialUrl)||((Array.isArray(d.episodes)?d.episodes:[]).some(ep=>ep&&ep.playbackUrl&&((ep.playbackType==="iframe"&&ep.embedAllowed===true)||(ep.playbackType==="video"&&validEpisode(ep))))));
  const watched=list.filter(d=>history.includes(d.id)||likes.includes(d.id)),genres=watched.map(d=>d.genre);
  forYouPicks=list.slice().sort((a,b)=>genres.filter(g=>g===b.genre).length-genres.filter(g=>g===a.genre).length);
  forYouIndex=0;
